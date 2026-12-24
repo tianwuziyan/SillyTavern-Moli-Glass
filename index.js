@@ -9745,7 +9745,10 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
       if (e.target.closest && e.target.closest('#send_but')) padOpen(false)
     }, true)
     // 点菜单外面、滑动聊天区时收起菜单
-    fOn(D, 'pointerdown', e => { if (isOn(menu) && !(e.target.closest && e.target.closest('#tsm-menu'))) menuClose() }, true)
+    fOn(D, 'pointerdown', e => {
+      if (isOn(menu) && !(e.target.closest && e.target.closest('#tsm-menu'))) menuClose()
+      if (isOn(pad) && !(e.target.closest && e.target.closest('#tsm-pad, #tsm-plus'))) padOpen(false)
+    }, true)
     fOn(D, 'scroll', e => { if (isOn(menu) && e.target && e.target.id === 'chat') menuClose() }, true)
     fOn(D, 'keydown', e => { if (e.key === 'Escape') { if (isOn(menu)) menuClose(); else if (multi) mExit() } }, true)
     // 多选时：右上角的按钮只负责退出多选
