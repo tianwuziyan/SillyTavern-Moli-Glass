@@ -9799,7 +9799,11 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     applyCgrid(); wiSnapAll(); fxBake()
     btn.addEventListener('pointerdown', onBtnDown)
     btn.addEventListener('click', onBtnClick)
-    scrim.addEventListener('click', () => openSide(false))
+    fOn(D, 'pointerdown', e => {
+      if (!isOpen() || !side || side.contains(e.target)) return
+      if (e.target.closest && e.target.closest('#ts-btn')) return
+      openSide(false)
+    }, true)
     side.addEventListener('click', onClick)
     side.addEventListener('input', onInput)
     side.addEventListener('change', onInput)
