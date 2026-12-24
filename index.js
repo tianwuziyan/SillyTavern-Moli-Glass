@@ -353,9 +353,8 @@
     const x = c.chatMetadata && c.chatMetadata.world_info
     return (x && getWorldbookNames().includes(x)) ? x : null
   }
-  async function rebindGlobalWorldbooks(list, valid) {
+  async function rebindGlobalWorldbooks(list) {
     const m = await ensureWi()
-    if (valid && !valid()) return
     if (!m) throw new Error('没加载到酒馆的世界书模块')
     const want = arr(list).map(String)
     const names = Array.isArray(m.world_names) ? m.world_names.slice() : getWorldbookNames()
@@ -496,27 +495,6 @@
     getWorldbook, replaceWorldbook, createWorldbook, deleteWorldbook,
   }
 })()
-
-// 仅接受始终落在空白处的轻点。按住控件拖出、滚动后松开都不算。
-function bindSidebarBlank(side, areas, close, busy) {
-  const blank = t => t === side || t.matches?.(areas)
-  let tap = null
-  const cancel = () => { tap = null }
-  side.addEventListener('pointerdown', e => {
-    tap = e.isPrimary && e.button === 0 && blank(e.target) && !busy()
-      ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null
-  }, true)
-  side.addEventListener('pointermove', e => {
-    if (tap && (e.pointerId !== tap.id || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8)) cancel()
-  }, true)
-  side.addEventListener('pointercancel', cancel, true)
-  side.addEventListener('scroll', cancel, true)
-  side.addEventListener('click', e => {
-    const ok = tap || e.detail === 0
-    cancel()
-    if (ok && !e.defaultPrevented && blank(e.target) && !busy()) close()
-  })
-}
 
 /* 右侧边栏（整合版） */
 ;(function () {
@@ -692,7 +670,7 @@ html.ts-on #top-bar{display:none!important}
 html.ts-on #top-settings-holder{height:0!important;min-height:0!important;padding:0!important;border:none!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;z-index:4050!important}
 html.ts-on #top-settings-holder>*>.drawer-toggle{display:none!important}
 html.ts-on #top-settings-holder>.ts-hide{position:absolute!important;width:0!important;height:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
-html.ts-on #sheld{top:0!important;height:var(--ts-chat-vh,100dvh)!important;max-height:var(--ts-chat-vh,100dvh)!important;min-height:var(--ts-chat-vh,100dvh)!important}
+html.ts-on #sheld{top:0!important;height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important}
 html.ts-on body #top-settings-holder .drawer-content{z-index:4050!important;top:0!important;bottom:auto!important;margin:0!important;height:auto!important;max-height:calc(100dvh - 20px)!important;
   padding:calc(env(safe-area-inset-top,0px) + 48px) var(--ts-mx) 0!important;background:rgba(var(--ts-bg-rgb),var(--ts-pa))!important;opacity:1!important;
   backdrop-filter:blur(var(--ts-pop-blur,0px))!important;-webkit-backdrop-filter:blur(var(--ts-pop-blur,0px))!important;
@@ -712,11 +690,10 @@ html.ts-on body #top-settings-holder .drawer-content.ts-closing{display:block!im
 
 /* ===== 2.3 聊天区：边距、气泡透明度 / 模糊 / 字号、主题色、上下边缘的毛玻璃 ===== */
 html.ts-on body #chat{position:relative;z-index:1;background-color:transparent!important;padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important;padding-left:var(--ts-mes-mx,12px)!important;padding-right:var(--ts-mes-mx,12px)!important}
-html.ts-on body #chat.ts-input-overlap{box-sizing:border-box!important;padding-bottom:var(--ts-chat-gap)!important}
 /* 气泡：和输入框一样，在原来的底色上叠一层淡淡的主题色，边框也是淡主题色 */
-html.ts-on body :is(#chat,.tsm-still) .mes{background:linear-gradient(rgba(var(--ts-accent-rgb,128,128,128),.10),rgba(var(--ts-accent-rgb,128,128,128),.10)),rgba(var(--ts-bub-rgb,0,0,0),var(--ts-mes-a,.2))!important;
+html.ts-on body #chat .mes{background:linear-gradient(rgba(var(--ts-accent-rgb,128,128,128),.10),rgba(var(--ts-accent-rgb,128,128,128),.10)),rgba(var(--ts-bub-rgb,0,0,0),var(--ts-mes-a,.2))!important;
   backdrop-filter:blur(var(--ts-mes-blur,20px))!important;-webkit-backdrop-filter:blur(var(--ts-mes-blur,20px))!important;border-color:rgba(var(--ts-accent-rgb,128,128,128),.28)!important}
-html.ts-on body :is(#chat,.tsm-still) .mes .mes_text{font-size:calc(15px * var(--ts-mes-fs,1))!important}
+html.ts-on body #chat .mes .mes_text{font-size:calc(15px * var(--ts-mes-fs,1))!important}
 #ts-edge-t,#ts-edge-b{position:absolute!important;left:0!important;right:0!important;z-index:29!important;pointer-events:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
 #ts-edge-t{top:0!important;height:calc(env(safe-area-inset-top,0px) + 40px)!important;background:linear-gradient(180deg,rgba(var(--ts-edge-rgb,0,0,0),.35),rgba(var(--ts-edge-rgb,0,0,0),0))!important;
   -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.4) 70%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.4) 70%,transparent 100%)}
@@ -772,7 +749,7 @@ html.ts-pn body #ts-btn{z-index:4400!important}
 html.ts-on:not(.ts-pn) body #ts-scrim{z-index:4051!important}
 html.ts-on:not(.ts-pn) body #ts-side{z-index:4052!important}
 #ts-scrim{position:fixed!important;inset:0!important;z-index:3999!important;background:rgba(0,0,0,.25)!important;opacity:0;pointer-events:none;transition:opacity .25s}
-html.ts-on.ts-open body #ts-scrim{display:block!important;visibility:visible!important;width:100vw!important;height:100vh!important;height:100dvh!important;opacity:1;pointer-events:auto!important;touch-action:manipulation}
+html.ts-open #ts-scrim{opacity:1;pointer-events:auto}
 #ts-side,body.no-blur #ts-side{position:fixed!important;top:0!important;right:0!important;bottom:auto!important;left:auto!important;width:min(78vw,360px)!important;min-width:min(260px,100vw)!important;max-width:100vw!important;
   height:var(--ts-vh,100dvh)!important;min-height:0!important;max-height:var(--ts-vh,100dvh)!important;margin:0!important;padding:env(safe-area-inset-top,0px) 0 0!important;z-index:4000!important;
   display:flex!important;flex-direction:column!important;box-sizing:border-box!important;overflow:hidden!important;background:rgba(var(--ts-bg-rgb,14,14,14),var(--ts-pa,1))!important;opacity:1!important;
@@ -1066,13 +1043,11 @@ html.ts-on body .tsw .nat :is(label.checkbox,label:has(>input[type=checkbox]),[c
 dialog#ts-cf{position:fixed!important;inset:0 0 auto 0!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;min-height:0!important;
   margin:0!important;padding:0!important;border:none!important;outline:none!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;transform:none!important;color:var(--notes-text-primary)!important}
 dialog#ts-cf:not([open]){display:none!important}
-/* 收起的侧栏可能撑宽手机布局，文件夹操作框只占可见屏宽。 */
-dialog#ts-cf.folderMenu{max-width:100vw!important}
 dialog#ts-cf[open]{display:block!important}
 dialog#ts-cf::backdrop{background:rgba(0,0,0,.35)}
 #ts-cf .c{box-sizing:border-box;display:flex;flex-direction:column;gap:12px;max-height:calc(var(--ts-vh,100dvh) - 20px);overflow-y:auto;margin:0;
   padding:calc(env(safe-area-inset-top,0px) + 48px) var(--ts-mx) 16px;border-radius:0 0 20px 20px;background:rgba(var(--ts-bg-rgb,14,14,14),var(--ts-pa,1));
-  backdrop-filter:blur(var(--ts-pop-blur,0px))!important;-webkit-backdrop-filter:blur(var(--ts-pop-blur,0px))!important;font:400 var(--ts-fi)/1.5 var(--font-main);
+  backdrop-filter:blur(var(--ts-pop-blur,0px));-webkit-backdrop-filter:blur(var(--ts-pop-blur,0px));font:400 var(--ts-fi)/1.5 var(--font-main);
   box-shadow:0 20px 48px -6px var(--ts-shadow3,rgba(0,0,0,.6));animation:tsDown .3s cubic-bezier(.2,.8,.2,1) both}
 #ts-cf.out .c{animation:tsUp .24s cubic-bezier(.4,0,1,1) both}
 #ts-cf .t{display:block;margin:0 4px;font:700 var(--ts-ft)/1.4 var(--font-display);color:var(--ts-strong)}
@@ -1084,7 +1059,6 @@ dialog#ts-cf::backdrop{background:rgba(0,0,0,.35)}
 #ts-cf .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ts-cf .w{flex:none;font-size:var(--ts-fn);color:var(--notes-text-tertiary)}
 #ts-cf .r{display:flex;gap:8px}
-#ts-cf .r.folderActions button{min-width:0;display:flex;align-items:center;justify-content:center;text-align:center}
 #ts-cf .r button{flex:1;cursor:pointer;padding:10px!important;margin:0!important;border:none!important;border-radius:12px!important;background:var(--notes-bg-tertiary)!important;
   color:var(--ts-text2)!important;font:400 var(--ts-fi)/1.4 var(--font-main)!important;box-shadow:none!important}
 #ts-cf .r button.bad{background:var(--ts-bad,#B2454A)!important;color:#fff!important;font-weight:600!important}
@@ -1109,7 +1083,7 @@ html.ts-on body #tsp .av img{width:100%;height:100%;object-fit:cover;display:blo
 #tsp.grid .lst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;align-items:start}
 #tsp.grid .row{flex-direction:column;align-items:stretch;gap:0;padding:0;background:none;border-radius:16px;overflow:hidden;
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#tsp.grid .row.cur>.pick::before{content:'';position:absolute;inset:0;z-index:3;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--ts-accent);pointer-events:none}
+#tsp.grid .row.cur{box-shadow:0 0 0 2px var(--ts-accent)}
 #tsp.grid .pick{position:relative;display:block}
 html.ts-on body #tsp.grid .av{width:100%;height:auto;aspect-ratio:2/3;border-radius:16px!important;font-size:26px}
 /* 长按时不弹出系统的存图菜单，也拖不动图片 */
@@ -1376,10 +1350,9 @@ html.ts-on body #tsy-ed .pkb .fi{background-color:var(--notes-bg-secondary)!impo
 /* 手机上长按时不选中文字、不弹出系统菜单；要复制请用菜单里的「复制」 */
 @media (pointer:coarse){html.tsm-on #chat .mes .mes_text{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 /* 气泡上原来的按钮都收进长按菜单；左右切换回复的箭头、改写时的确认取消那一排保留 */
-html.tsm-on :is(#chat,.tsm-still) .mes .mes_buttons{display:none!important}
+html.tsm-on #chat .mes .mes_buttons{display:none!important}
 /* 长按菜单：底色、透明、模糊和右侧边栏一样（「其他界面尺寸」），夜间也用侧边栏那种偏亮的底色；一行最多 5 个，点「更多」在下面展开第二排 */
-html.ts-on body #tsm-menu{position:fixed;overflow:auto;overscroll-behavior:contain;z-index:4300;display:none;flex-direction:column;gap:4px;padding:6px;box-sizing:border-box;border-radius:14px;
-  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
+html.ts-on body #tsm-menu{position:fixed;z-index:4300;display:none;flex-direction:column;gap:4px;padding:6px;box-sizing:border-box;border-radius:14px;
   background:rgba(var(--ts-bg-rgb,14,14,14),var(--ts-pa,1))!important;backdrop-filter:blur(var(--ts-pop-blur,0px))!important;-webkit-backdrop-filter:blur(var(--ts-pop-blur,0px))!important;
   border:1px solid var(--ts-edge2,rgba(255,255,255,.15));box-shadow:0 8px 24px var(--ts-shadow,rgba(0,0,0,.3));font-family:var(--font-main)}
 html.ts-on.ts-night body #tsm-menu{background:rgba(38,38,38,var(--ts-pa,1))!important}
@@ -1387,7 +1360,7 @@ html.ts-on.ts-night body #tsm-menu{background:rgba(38,38,38,var(--ts-pa,1))!impo
   html.ts-on.ts-night body #tsm-menu{background:color-mix(in srgb,color-mix(in srgb,var(--notes-bg) 86%,#fff) calc(var(--ts-pa,1) * 100%),transparent)!important}
 }
 html.ts-on body #tsm-menu.on{display:flex;animation:tsFade .16s ease-out both}
-#tsm-menu .g{display:grid;flex:none;gap:2px}
+#tsm-menu .g{display:grid;gap:2px}
 #tsm-menu .g.mr{display:none;padding-top:4px;border-top:1px solid var(--ts-edge2,rgba(255,255,255,.15))}
 #tsm-menu.mo .g.mr{display:grid}
 #tsm-menu.mo [data-mk="more"]{background:var(--ts-accent-soft)}
@@ -1415,16 +1388,15 @@ html.tsm-multi #tsm-bar{display:flex}
 #tsm-bar button.bad{color:#e06666!important}
 #tsm-bar button i{margin-right:4px}
 /* 加号：直接放在酒馆菜单按钮原来的位置（菜单按钮和魔法棒藏起来），大小用酒馆输入区按钮的变量，所以哪台设备上都在同一个位置；点一下转成 × */
-html.tsm-on:not(.tsm-native-tools) #leftSendForm :is(#options_button,#extensionsMenuButton){display:none!important}
-html.tsm-on.tsm-native-tools #leftSendForm #tsm-plus{display:none!important}
+html.tsm-on #leftSendForm :is(#options_button,#extensionsMenuButton){display:none!important}
 html.tsm-on #leftSendForm #tsm-plus{flex:none;box-sizing:border-box;width:var(--bottomFormBlockSize,28px);height:var(--bottomFormBlockSize,28px);margin:0!important;padding:0!important;
   display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ts-accent);font-size:var(--bottomFormIconSize,17px)}
 #tsm-plus i{transition:transform .25s ease}
 #tsm-plus.on i{transform:rotate(45deg)}
-/* 展开栏打开时：输入框上面的输入助手、快速回复先折叠起来 */
+/* 手机上折叠输入助手和快速回复时保留占位，避免展开时按钮跳位 */
 @media (hover:none), (pointer:coarse) {
-  html.tsm-on:not(.tsm-qr) body #send_form #qr--bar:has(#input_helper_toolbar) {
-    display:none!important
+  html.tsm-on:not(.tsm-qr) body #send_form #qr--bar {
+    visibility:hidden!important;opacity:0!important;pointer-events:none!important
   }
   html.tsm-on.tsm-qr body #send_form #qr--bar:has(#input_helper_toolbar) {
     transition:none!important
@@ -1447,7 +1419,7 @@ html.ts-on body #tsm-pad.on{display:flex;flex-direction:column;animation:tsIn .2
 #tsm-pad .mode{right:34px}
 #tsm-pad :is(.mode,.gear):active{background:var(--ts-accent-soft)}
 #tsm-pad .gear.on{color:var(--ts-accent)}
-#tsm-pad .pages{flex:1 1 auto;min-height:0;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+#tsm-pad .pages{flex:1 1 auto;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 #tsm-pad .pages::-webkit-scrollbar{display:none}
 #tsm-pad.pc .pages{overflow-x:hidden;scroll-snap-type:none}
 #tsm-pad .pg{flex:0 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px;scroll-snap-align:start}
@@ -1474,224 +1446,65 @@ html.ts-on body #tsm-pad.on{display:flex;flex-direction:column;animation:tsIn .2
 /* 首页：没打开聊天时铺满整个屏幕，盖住酒馆原来的欢迎页；左右用页边距基础值。输入框、上下边缘的渐变、回顶回底都藏起来
    整页底色直接用方案的背景色，不透明、不加模糊 */
 html.tsm-on #chat .tsm-hide{display:none!important}
-html.tsm-home:not(.tsm-return) #chat>.mes,html.tsm-return #chat:has(.welcomePanel)>.mes{display:none!important}
-#tsm-home .hp>.hld{position:absolute;inset:0 0 auto;pointer-events:none;background:var(--notes-bg);border-radius:inherit}
-body:has(>#tsm-home) #ts-nav,html.tsm-home:not(.tsm-return) :is(#form_sheld,#ts-edge-t,#ts-edge-b){display:none!important}
-/* 首页只在欢迎页挂载。侧栏和列表用同一套主题颜色、透明度和模糊。 */
+html.tsm-home #chat>.mes{display:none!important}
+html.tsm-home :is(#form_sheld,#ts-edge-t,#ts-edge-b,#ts-nav){display:none!important}
 html.ts-on body #tsm-home{position:fixed!important;top:0!important;left:0!important;right:auto!important;bottom:auto!important;width:100vw!important;height:var(--ts-vh,100dvh)!important;
-  z-index:3990!important;isolation:isolate;container-type:size;display:flex;overflow:hidden;
-  color:var(--notes-text-primary);font:400 var(--ts-fi)/1.5 var(--font-main);
-  --rail:clamp(64px,18.5vw,83px);--size:clamp(46px,13vw,58px);--pad:var(--ts-mx,12px);
-  --wash:color-mix(in srgb,var(--ts-accent) 78%,var(--ts-acc));background:var(--notes-bg)}
-#tsm-home *,#tsm-home{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-#tsm-home [hidden]{display:none!important}
-#tsm-home :where(button){border:0;background:none;box-shadow:none;padding:0;font:inherit;color:inherit;min-width:0;cursor:pointer;margin:0;touch-action:manipulation}
-#tsm-home img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;-webkit-user-drag:none}
-#tsm-home .art{position:absolute;inset:0;z-index:-1;overflow:hidden;background:
- radial-gradient(ellipse 86% 49% at 104% 40%,rgb(var(--ts-bub-rgb)),transparent 94%),
- radial-gradient(ellipse 72% 48% at 14% 22%,var(--wash),transparent 94%),
- radial-gradient(ellipse 79% 52% at 88% 93%,var(--wash),transparent 93%),
- linear-gradient(145deg,var(--notes-bg),var(--ts-acc) 56%,rgb(var(--ts-bub-rgb)))}
-#tsm-home .art img{position:absolute;inset:0;object-fit:cover;object-position:center}
-#tsm-home .hp:before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
- background:linear-gradient(130deg,#fff2,transparent 33%,transparent 72%,#ffffff13);box-shadow:inset 1px 1px 1px #ffffff50;opacity:calc((1 - var(--ts-pa)) * 3)}
-/* 把主题色光斑放进玻璃下方，让模糊滑块直接作用在底图上。 */
-#tsm-home .art:before{content:"";position:absolute;inset:0;background:
- radial-gradient(ellipse 33% 22% at 68% 14%,rgb(var(--ts-bub-rgb)),transparent),
- radial-gradient(ellipse 43% 26% at 102% 63%,var(--wash),transparent),
- radial-gradient(ellipse 45% 29% at 14% 77%,var(--ts-acc),transparent)}
-/* 透明度与模糊取设置值的八成。--ts-pa 表示不透明度。 */
-#tsm-home .hnav{--home-alpha:calc(1 - (1 - var(--ts-pa)) * .8);--home-blur:calc(var(--ts-pop-blur,0px) * .8);
- width:var(--rail);display:flex;flex-direction:column;align-items:center;flex:none;padding-top:calc(49px + env(safe-area-inset-top,0px));background:rgba(var(--ts-bg-rgb),var(--home-alpha))}
-/* 酒馆的 body.no-blur * 会清空普通的背景模糊，仅在首页两栏沿用侧栏规则。 */
-html.ts-on body #tsm-home :is(.hnav,.hp){backdrop-filter:blur(var(--home-blur,var(--ts-pop-blur,0px)))!important;-webkit-backdrop-filter:blur(var(--home-blur,var(--ts-pop-blur,0px)))!important}
-#tsm-home .hnav button{width:100%;display:grid;place-items:center;position:relative;flex:none;touch-action:pan-y}
-#tsm-home [data-all]{height:var(--size);color:var(--notes-text-secondary)}
-#tsm-home [data-all][aria-current=true]{color:var(--ts-accent)}
-#tsm-home [data-all] svg{width:26px;height:26px;fill:currentColor}
-#tsm-home .hnav:after{order:1;content:"";width:34%;height:2px;background:var(--notes-line-strong);margin:8px auto 4px;flex:none}
-#tsm-home [data-hr],#tsm-home [data-hl]{min-height:0;flex:1;overflow:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}
-#tsm-home [data-hr]{order:2;width:100%;display:flex;align-items:center;flex-direction:column;gap:clamp(13px,2.18dvh,21px);padding:9px 0 calc(36px + env(safe-area-inset-bottom));user-select:none;--av:var(--size)}
-#tsm-home [data-hr]{-webkit-mask-image:var(--rail-mask,none);mask-image:var(--rail-mask,none)}
-#tsm-home [data-hr][data-scroll-x],#tsm-home [data-hr][data-scroll-x] button{touch-action:pan-x}
-#tsm-home [data-hr]::-webkit-scrollbar,#tsm-home [data-hl]::-webkit-scrollbar{display:none}
-#tsm-home .portrait{display:grid;grid-template:100% / 100%;place-items:center;width:var(--av);height:var(--av);border-radius:29%;overflow:hidden;flex:none;background:var(--notes-bg-tertiary);box-shadow:0 2px 7px var(--ts-shadow)}
-#tsm-home .portrait img{min-width:0;min-height:0;object-fit:cover;object-position:center}
-#tsm-home [data-who] .portrait{border-radius:50%;transition:border-radius .22s}
-#tsm-home [data-who][aria-current=true] .portrait{border-radius:31%;box-shadow:0 0 0 2px white}
-#tsm-home [data-who][aria-current=true]:before{content:"";position:absolute;left:0;width:4px;top:18%;bottom:18%;border-radius:0 5px 5px 0;background:white}
-#tsm-home .hp{min-width:0;flex:1;display:flex;flex-direction:column;position:relative;
- background:rgba(var(--ts-bg-rgb),var(--ts-pa));
- box-shadow:-7px 0 25px var(--ts-shadow);border-radius:29px 0 0 0;margin-top:calc(12px + env(safe-area-inset-top,0px));padding:0 var(--pad)}
-html.ts-night #tsm-home :is(.hnav,.hp){background:rgba(38,38,38,var(--home-alpha,var(--ts-pa)));background:color-mix(in srgb,color-mix(in srgb,var(--notes-bg) 86%,#fff) calc(var(--home-alpha,var(--ts-pa)) * 100%),transparent)}
-#tsm-home .hh{font:700 var(--ts-ft)/1.45 var(--font-display);padding:15px 36px 12px 2px}
+  z-index:3990!important;box-sizing:border-box;display:flex;flex-direction:column;margin:0;padding:calc(env(safe-area-inset-top,0px) + 10px) var(--ts-mx,10px) 0;overflow:hidden;
+  background:rgb(var(--ts-bg-rgb,14,14,14))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  color:var(--notes-text-primary);font:400 var(--ts-fi)/1.5 var(--font-main)}
+#tsm-home *{box-sizing:border-box}
+/* 标题「信息」：在屏幕正中，和右上角的侧边栏开关同一高度，用主题色 */
+#tsm-home .hh{flex:none;height:30px;display:flex;align-items:center;justify-content:center;margin:0 0 12px}
+#tsm-home .hh b{font:700 var(--ts-ft)/30px var(--font-display);color:var(--ts-accent)}
+#tsm-home .hc{flex:none;display:block;margin:0 4px 8px;font:700 var(--ts-fs)/1.4 var(--font-display);color:var(--ts-strong)}
+/* 最近聊天：3 张圆角长方形的大图，名字在图片顶部 */
+#tsm-home .rcs{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+#tsm-home .rcs>.empty{grid-column:1/-1}
+#tsm-home .rc{position:relative;aspect-ratio:2/3;border-radius:14px;overflow:hidden;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;background:var(--notes-bg-tertiary);color:var(--notes-text-tertiary);font-size:26px}
+#tsm-home .rc:active{opacity:.8}
+#tsm-home .rc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border:none!important;border-radius:0!important}
+#tsm-home .rc .rn{position:absolute;left:0;right:0;top:0;padding:8px 8px 22px;text-align:center;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,0));
+  color:#fff;font-size:var(--ts-fn);font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+/* 下面一块：顶部两角圆的面板，压住大图下面三分之一，里面是搜索框和历史聊天
+   整块是毛玻璃，底色、透明、模糊和右侧边栏完全一样（「其他界面尺寸」）；--hp-c 是面板的底色，列表上下两条渐变也用它 */
+html.ts-on body #tsm-home .hp{position:relative;z-index:2;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;
+  margin-top:calc((100vw - 2 * var(--ts-mx,10px) - 20px) / -6);padding:12px 10px 0;border-radius:22px 22px 0 0;
+  box-shadow:0 -10px 30px -12px var(--ts-shadow3,rgba(0,0,0,.6));--hp-c:rgba(var(--ts-bg-rgb,14,14,14),var(--ts-pa,1));
+  background:var(--hp-c)!important;backdrop-filter:blur(var(--ts-pop-blur,0px))!important;-webkit-backdrop-filter:blur(var(--ts-pop-blur,0px))!important}
+html.ts-on.ts-night body #tsm-home .hp{--hp-c:rgba(38,38,38,var(--ts-pa,1))}
+@supports (color: color-mix(in srgb, red, blue)) {
+  html.ts-on.ts-night body #tsm-home .hp{--hp-c:color-mix(in srgb,color-mix(in srgb,var(--notes-bg) 86%,#fff) calc(var(--ts-pa,1) * 100%),transparent)}
+}
+/* 没有最近聊天时，面板不往上压，免得盖住「最近聊天」几个字 */
+html.ts-on body #tsm-home.nr .hp{margin-top:12px}
 html.ts-on body #tsm-home .hq{flex:none;width:100%;margin:0;padding:7px 12px;border:none;border-radius:12px;outline:none;box-shadow:none;
   background:var(--notes-bg-tertiary);color:var(--ts-strong);font:400 var(--ts-fi)/1.5 var(--font-main)}
-#tsm-home [data-hl]{margin:9px calc(-1 * var(--pad)) 0;padding:0 var(--pad) calc(35px + env(safe-area-inset-bottom));mask-image:linear-gradient(transparent,#000 6px,#000 calc(100% - 25px),transparent)}
-#tsm-home .group{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--notes-text-secondary);width:100%;padding:10px 1px 6px;min-height:36px;letter-spacing:.03em}
-#tsm-home .group svg{fill:none;stroke:currentColor;width:14px;height:14px;stroke-width:2.2;transition:transform .2s}
-#tsm-home .group[aria-expanded=true] svg{transform:rotate(90deg)}
-#tsm-home .group span{font-size:12px;font-weight:500;opacity:.76;font-variant-numeric:tabular-nums}
-#tsm-home .bucket+ .bucket{margin-top:10px;padding-top:4px;border-top:1px solid var(--notes-line)}
-#tsm-home .thread{position:relative;overflow:hidden;isolation:isolate;border-radius:16px;margin-inline:-6px;touch-action:pan-y}
-#tsm-home .entry{position:relative;display:flex;align-items:center;gap:clamp(8px,2.8cqw,12px);width:100%;text-align:left;min-height:clamp(65px,17.9cqw,78px);padding:10px 6px;--av:clamp(40px,11.6cqw,52px);touch-action:pan-y;user-select:none;transition:width .22s ease,background .22s;border-radius:16px}
-#tsm-home .entry:active,#tsm-home .entry:focus-visible{background:var(--ts-accent-soft);outline-offset:-2px}
-#tsm-home .text{flex:1;min-width:0}
-#tsm-home .nameLine{display:flex;align-items:baseline;gap:5px}
-#tsm-home .nameLine b,#tsm-home .excerpt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tsm-home .nameLine b{min-width:0;font-size:var(--ts-fs);font-weight:620}
-#tsm-home time{color:var(--ts-muted);font:400 var(--ts-fn)/1.5 var(--font-main);margin-left:auto;white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
-#tsm-home .excerpt{display:block;color:var(--notes-text-secondary);font-size:var(--ts-fi);margin-top:4px}
-#tsm-home .nameLine i{font-size:10px;color:var(--ts-accent);transform:rotate(25deg)}
-#tsm-home .actions{position:absolute;display:flex;align-items:center;justify-content:end;gap:6px;right:0;top:0;bottom:0;opacity:0;visibility:hidden;transition:opacity .18s}
-#tsm-home .actions button{width:42px;height:44px;color:var(--ts-accent);display:grid;place-items:center}
-#tsm-home .actions .remove{color:var(--ts-bad);}
-#tsm-home .actions i{font-size:15px}
-#tsm-home .thread.open .actions,#tsm-home .thread.sliding .actions{opacity:1;visibility:visible}
-#tsm-home .thread.open .entry{width:calc(100% - 99px)}
-#tsm-home .thread:is(.open,.sliding) time{display:none}
-#tsm-home .thread:is(.open,.sliding) .entry{gap:8px}
-#tsm-home .thread:is(.open,.sliding) .nameLine b{font-size:14px}
-@container (width < 350px){#tsm-home .thread:is(.open,.sliding) .entry{--av:32px;gap:6px;padding-inline:3px}#tsm-home .thread:is(.open,.sliding) .nameLine b{font-size:13px}#tsm-home .thread:is(.open,.sliding) .nameLine i{display:none}}
-#tsm-home .thread.sliding .entry{transition:none}
-#tsm-home .thread.sliding .actions{opacity:var(--reveal,0)}
-
-#tsm-home .empty{padding:22px 0;text-align:center;color:var(--notes-text-secondary)}
-#tsm-home .undo{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;padding:9px 18px;border-radius:22px;background:var(--notes-bg);box-shadow:0 4px 20px var(--ts-shadow)}
-#tsm-home .undo button{margin-left:18px;color:var(--ts-accent)}
-
-html.ts-night body #tsp.charView:not(.charEditing){background:rgba(38,38,38,var(--ts-pa))!important}
-@supports (color:color-mix(in srgb,red,blue)){
- html.ts-night body #tsp.charView:not(.charEditing){background:color-mix(in srgb,color-mix(in srgb,var(--notes-bg) 86%,#fff) calc(var(--ts-pa) * 100%),transparent)!important}
-}
-/* 角色分类和相册只在角色页启用。保留 .tsw 原有的玻璃层，不叠第二层底色。 */
-#tsp.charView{container-type:size;--pad:var(--ts-mx);--rim:1px solid var(--notes-line-strong)}
-#tsp.charView [hidden]{display:none!important}
-#tsp.charView .folder img,#tsp.charView .photo img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
-#tsp.charView .folder.drop{outline:2px dashed var(--ts-accent);outline-offset:3px;border-radius:20px}
-#tsp.charView .folder .lip svg{fill:none}
-#tsp.charView .folder button,#tsp.charView .album button{border:0;margin:0;padding:0;color:inherit;font:inherit;background:none;box-shadow:none;cursor:pointer}
-#tsp.charView .folder .folderDots{display:flex;align-items:center}
-#tsp.charView .album .foot{display:flex;align-items:center;justify-content:space-between;flex:none}
-#tsp.charView .album .foot>.btns{width:100%}
-#tsp.charView .album .foot>.btns button{min-height:36px}
-#tsp.charView .album .sub,#tsp.charView .album h2{margin:0;color:inherit;font-family:var(--font-display)}
-#tsp.charView .album .sub{font-weight:400;color:var(--notes-text-secondary);line-height:1.45}
-#tsp.charView .album img{-webkit-user-drag:none}
-#tsp.charView.albumPage>.fd{display:none}
-#tsp.charView.albumPage .pv[data-pv="0"]>.bd:not(.parked){margin-inline:calc(-1 * var(--pad));display:flex;flex-direction:column;overflow:hidden;padding:0}
-#tsp.charView:is(.albumPage,.gridPage) .pv[data-pv="0"]>:is(.tb,.mn,.tagbar,.tsPluginRows){display:none!important}
-#tsp.charView .album .thumb{padding:0}
-#tsp.charView .folder .openFolder{display:block}
-#tsp.charView .folder .folderDots i{display:block}
-#tsp.charView .folder .paper{pointer-events:none}
-#tsp.charView .album .photo{border:0;box-shadow:0 12px 26px #31233d38,0 2px 5px #28203714}
-#tsp.charView .album .stage{overflow:clip}
-#tsp.charView .album.flying,#tsp.charView .album.flying .stage,#tsp.charView.albumPage .pv[data-pv="0"]>.bd:has(.album.flying){overflow:visible}
-#tsp.charView .album .photo:focus-visible{outline:2px solid var(--ts-accent)}
-#tsp.charView .album .photo img{object-fit:contain;object-position:center;border:0}
-
-#tsp.charView .folder{position:relative;aspect-ratio:1.095;isolation:isolate;filter:drop-shadow(0 9px 8px #38264422);user-select:none}
-#tsp.charView .folder:before{content:"";position:absolute;inset:14% 1% 0;border-radius:12%;background:linear-gradient(135deg,var(--notes-bg),transparent);border:1px solid rgba(var(--ts-accent-rgb),.28)}
-#tsp.charView .folder .paper{position:absolute;width:63%;height:76%;top:1%;left:5%;transform:rotate(-7deg);border-radius:10%;border:0;overflow:hidden;box-shadow:0 2px 8px #2514302b;transition:transform .3s}
-#tsp.charView .paper img{object-position:50% 25%}
-#tsp.charView .paper:nth-child(2){left:39%;top:7%;width:56%;transform:rotate(5deg)}
-#tsp.charView .paper:nth-child(3){left:10%;top:18%;transform:rotate(-1deg);width:57%;height:72%}
-#tsp.charView .paper:nth-child(4){left:41%;top:25%;transform:rotate(4deg);width:54%;height:68%}
-#tsp.charView .folder .lip{position:absolute;inset:42% 0 0;clip-path:url(#mg-char-pocket);
- background:var(--notes-bg);overflow:hidden;pointer-events:none}
-#tsp.charView .lip .reflection{position:absolute;inset:auto 0 0;height:calc(100% / .58);filter:blur(var(--ts-pop-blur)) saturate(1.55)}
-#tsp.charView .lip svg{position:relative;display:block;width:100%;height:100%;
- --tint:rgba(var(--ts-accent-rgb),.10);stroke:rgba(var(--ts-accent-rgb),.28);stroke-width:2;
- background:linear-gradient(var(--tint),var(--tint)),linear-gradient(to bottom,rgba(var(--ts-bg-rgb),calc(var(--ts-pa) * .26)),rgba(var(--ts-bg-rgb),calc(var(--ts-pa) * .78 + .1)))}
-#tsp.charView .openFolder{position:absolute;inset:0;width:100%;border-radius:18px;display:block;text-align:left}
-#tsp.charView .caption{position:absolute;bottom:10%;left:8%;right:28%;text-shadow:0 0 9px var(--notes-bg)}
-#tsp.charView .caption b{display:block;font-size:clamp(14px,4.3cqw,19px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap;letter-spacing:.035em}
-#tsp.charView .caption small{display:block;font-size:clamp(11px,3cqw,13px);color:var(--notes-text-secondary);margin-top:2px}
-#tsp.charView .folderDots{position:absolute;right:2%;bottom:5%;padding:0 8px;gap:3px;height:36px}
-#tsp.charView .folderDots i{background:currentColor;width:4px;height:4px;border-radius:50%}
-#tsp.charView .album{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;container-type:size;user-select:none;-webkit-user-select:none}
-#tsp.charView .stage,
-#tsp.charView .fan{position:relative;touch-action:pan-y;cursor:grab;isolation:isolate}
-#tsp.charView .stage{flex:1;min-height:0;margin:1.7cqh 0 0;container-type:size}
-#tsp.charView .photo{position:absolute;left:50%;top:50%;height:auto;overflow:hidden;background:transparent;border:0;border-radius:clamp(16px,5.5cqw,26px);box-shadow:0 12px 26px #31233d38,0 2px 5px #28203714;transform-origin:50% 65%;will-change:transform;cursor:inherit;touch-action:pan-y}
-#tsp.charView .photo[aria-current=true]{cursor:pointer}
-#tsp.charView .stage:active,
-#tsp.charView .fan:active{cursor:grabbing}
-#tsp.charView .info{text-align:center;padding:1.7cqh 14px 0;flex:none;position:relative;pointer-events:none}
-#tsp.charView .info h2{letter-spacing:.07em;font-size:clamp(18px,3.4cqh,26px);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tsp.charView .info p{display:block;letter-spacing:.07em;font-size:clamp(12px,2cqh,14px);margin-top:.6cqh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tsp.charView .foot{padding:1cqh calc(var(--pad) + 3cqw) calc(max(14px,3cqh) + env(safe-area-inset-bottom));flex:none}
-#tsp.charView.grid .row,#tsp.charView.grid .pick{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-#tsp.charView>.pvs{overflow:hidden}
-#tsp.charView.albumPage>.pvs{overflow:visible}
-#tsp.charView .pvs.turning{position:relative}
-#tsp.charView .pvs.turning>.pv[data-pv="0"]{position:absolute;inset:0}
-#tsp.charView .pvs.returning{position:relative}
-#tsp.charView .pvs.returning>.pv[data-pv="1"]{position:absolute;inset:auto 0 0;height:var(--edit-height)}
-/* 相册省掉了底部渐隐区。翻转用相册完整高度，表单保留退出前的可见高度和滚动位置。 */
-#tsp.charView.albumPage .pvs.returning>.pv[data-pv="1"]{height:100%}
-#tsp.charView.albumPage .pvs.returning>.pv[data-pv="1"]>.bd{max-height:var(--edit-height)}
-#tsp.charView.albumPage .empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px}
-/* 角色列表和整理 */
-#tsp.charView .tagbar{position:relative}
-#tsp.charView .tb .batch{flex:none;gap:2px}
-@container (width < 355px){#tsp.charView.multi .tb .ib:not(.add){min-width:26px;padding-inline:4px!important}#tsp.charView.multi .tb{gap:1px}#tsp.charView.allPage.multi .tb,#tsp.charView.allPage.multi .tb .batch{gap:0}#tsp.charView.allPage.multi .tb .ib[data-pa=sort]{padding-inline:1px!important}}
-#tsp.charView .batch,#tsp.charView .albumTools{display:flex;align-items:center;gap:3px}
-#tsp.charView .albumTools{margin-left:auto;margin-right:36px}
-/* 绝对居中时保留两个完整标签的宽度。整理工具放不下时才换行。 */
-#tsp.charView .charHead .hm{width:max-content}
-@container (width < 470px){
-  #tsp.charView.gridPage .charHead{height:auto;flex-wrap:wrap;row-gap:4px}
-  #tsp.charView.gridPage .charHead .hm{position:static;transform:none;margin-inline:auto;flex:none}
-  #tsp.charView.gridPage .albumTools{margin-left:0}
-}
-@container (width < 330px){
-  #tsp.charView.gridPage .charHead .hm{position:absolute;transform:translateX(-50%);margin:0}
-  #tsp.charView.gridPage .albumTools{flex-basis:100%;justify-content:flex-end;margin:0}
-}
-#tsp.charView.grid .lst{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 9px}
-#tsp.charView.grid .row{overflow:visible;border-radius:13px;touch-action:pan-y}
-#tsp.charView.grid .pick{width:100%;border-radius:13px;overflow:hidden;cursor:pointer;touch-action:pan-y}
-html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
-#tsp.charView.grid .pick:after{height:30%;border-radius:0 0 13px 13px}
-#tsp.charView.grid .txt{bottom:6px;padding-inline:6px}
-#tsp.charView.grid .txt .nm{font-size:clamp(12px,3.5cqw,14px)}
-#tsp.charView.grid .actions{display:flex;width:100%;justify-content:space-between;align-items:center;padding-top:4px}
-#tsp.charView.grid .actions .ab{flex:1 1 0;min-width:0!important;width:auto!important;height:29px!important;color:var(--notes-text-primary)!important;font-size:clamp(11px,3.25cqw,14px)!important}
-#tsp.charView.grid .actions .ab.on{color:var(--ts-accent)!important}
-#tsp.charView.grid .actions .ab:active{background:var(--ts-accent-soft)!important}
-#tsp.charView.grid .row .ck.on{background:var(--ts-bad);border-color:var(--ts-bad)}
-#tsp.charView .albumTools .ib.on{color:var(--ts-accent)!important}
-#tsp.charView .paper.front{z-index:1}
-#tsp.charView .folder .lip{z-index:2}
-#tsp.charView .folder .openFolder{z-index:3}
-#tsp.charView .folder .folderDots{z-index:4}
-#tsp.charView .paper img{object-fit:cover}
-#tsp.charView .folder .paper{pointer-events:none}
-#tsp.charView .album .fan{display:flex;align-items:center;gap:6px;align-self:center;flex:none;box-sizing:border-box;max-width:calc(100% - 2 * var(--pad));width:max-content;overflow-x:hidden;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;justify-content:flex-start;position:relative;touch-action:none;padding:10px 9px 7px;margin:clamp(12px,3cqh,26px) auto clamp(10px,2.8cqh,24px);background:rgba(var(--ts-bg-rgb),.39);box-shadow:inset 0 1px 1px #ffffff85,0 5px 15px #28173b0b;backdrop-filter:blur(16px);border-radius:17px}
-#tsp.charView .album .fan.folded{width:100%;gap:0}
-#tsp.charView .album .fan.folded .thumb+.thumb{margin-left:var(--overlap)}
-#tsp.charView .album .fan.folded .thumb{opacity:1;background:var(--notes-bg-tertiary);border-radius:6px;box-shadow:none}
-#tsp.charView .album .fan.folded .thumb[aria-current=true]{box-shadow:0 0 0 2px var(--ts-accent),0 4px 9px #2c173844}
-#tsp.charView .album .fan.folded .thumb:not([aria-current=true]) img{opacity:.86}
-#tsp.charView .album .fan:active{cursor:grabbing}
-#tsp.charView .album .fan::-webkit-scrollbar{display:none}
-#tsp.charView .album .thumb{display:block;flex:none;position:relative;width:clamp(33px,min(12.2cqw,7.4cqh),54px);aspect-ratio:.735;overflow:hidden;border-radius:7px;cursor:pointer;touch-action:pan-y;opacity:.82;transition:transform .23s,opacity .23s,box-shadow .23s}
-#tsp.charView .album .thumb[aria-current=true]{transform:translateY(-6px) scale(1.025);opacity:1;box-shadow:0 0 0 2px var(--ts-accent),0 4px 8px #2c17382b}
-#tsp.charView .album .thumb img{display:block;width:100%;height:100%;object-fit:cover}
-@container (height < 560px){#tsp.charView .album .fan{margin-block:9px;padding-block:9px 5px}}
-@container (width < 345px){#tsp.charView.grid .lst{column-gap:6px}#tsp.charView.grid .actions .ab{font-size:11px!important}}
-#tsp.charView .folder .folderDots{padding:0 11.5px}
-#tsp.charView .row .actions button.ab{padding:0!important;border:0;background:none;cursor:pointer}
-#tsp.charView .album .stage button{touch-action:pan-y}
-#tsp.charView .album .fan button{touch-action:none}
-#tsp.charView .album .stage .photo{width:min(82cqw,calc(95cqh * var(--ratio, .666667)));aspect-ratio:var(--ratio, .666667)}
-#tsp.charView .album .stage .photo img{max-width:none}
-#tsp.charView .pick.hasNote:after{height:46%}
-#tsp.charView .pick.hasNote .txt{gap:0}
-#tsp.charView .pick.hasNote .sm{font-size:min(var(--ts-fn),12px);max-width:100%}
-#tsp.charView .actions [data-ra="use"]:disabled{cursor:default;opacity:1}
+/* 历史聊天：圆形头像、名字和最近一条内容；右边上面是时间，下面是置顶和删除；上下滑动
+   列表的顶部（搜索框下面）和底部各一条渐变毛玻璃，做法和聊天区上下边缘一样 */
+#tsm-home .hlw{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#tsm-home .hl{flex:1 1 auto;min-height:0;overflow-y:auto;padding-top:6px;padding-bottom:calc(30px + env(safe-area-inset-bottom,0px));scrollbar-width:none}
+#tsm-home .hl::-webkit-scrollbar{display:none}
+html.ts-on body #tsm-home :is(.hft,.hfb){position:absolute;left:-10px;right:-10px;z-index:3;pointer-events:none;
+  backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
+html.ts-on body #tsm-home .hft{top:0;height:28px;background:linear-gradient(180deg,var(--hp-c),transparent);
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.4) 70%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.4) 70%,transparent 100%)}
+html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,var(--hp-c),transparent);
+  -webkit-mask-image:linear-gradient(0deg,#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.4) 70%,transparent 100%);mask-image:linear-gradient(0deg,#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.4) 70%,transparent 100%)}
+#tsm-home .hr{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:6px 4px;border-radius:14px;cursor:pointer}
+#tsm-home .hr:active{background:var(--ts-accent-soft)}
+#tsm-home .hav{flex:none;width:56px;height:56px;border-radius:50%!important;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--notes-bg-tertiary);color:var(--notes-text-tertiary);font-size:20px}
+#tsm-home .hav img{width:100%;height:100%;object-fit:cover;display:block;border:none!important;border-radius:50%!important}
+#tsm-home .htx{flex:1 1 0;min-width:0;overflow:hidden}
+#tsm-home .hn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:var(--ts-fi);color:var(--ts-text2)}
+#tsm-home .l2{display:block;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--ts-fn);color:var(--notes-text-tertiary)}
+#tsm-home .hs{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#tsm-home .tm{font-size:var(--ts-fn);color:var(--notes-text-tertiary);white-space:nowrap}
+#tsm-home .hbs{display:flex;align-items:center}
+#tsm-home .hb{flex:none;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;color:var(--notes-text-secondary);font-size:var(--ts-fn)}
+#tsm-home .hb.on{color:var(--ts-accent)}
+#tsm-home .hb:active{background:var(--ts-accent-soft)}
+#tsm-home .empty{padding:12px 4px;font-size:var(--ts-fn);color:var(--notes-text-tertiary)}
 `
 
   // ==================== 3. 页面框架和确认弹窗 ====================
@@ -1900,16 +1713,13 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
     const itH = items.map(x => x.why
       ? `<div class="it off"><span class="n" title="${esc(x.n)}">${esc(x.n)}</span><span class="w">${esc(x.why)}</span></div>`
       : `<label class="it"><span class="n" title="${esc(x.n)}">${esc(x.n)}</span>${SW(`data-cb="${i++}"`, true)}</label>`).join('')
-    const chH = o.folderMenu && o.choose
-      ? `<div class="r folderActions">${o.choose.map(n => `<button type="button" class="${n === o.dangerChoice ? 'bad' : ''}" data-ch="${esc(n)}">${esc(n)}</button>`).join('')}</div>`
-      : o.choose ? `${o.choose.length > 6 ? '<input type="search" class="fi" data-cq placeholder="搜索">' : ''}<div class="l">${o.choose.map(n => `<div class="it" data-ch="${esc(n)}"><span class="n" title="${esc(n)}">${esc(n)}</span></div>`).join('') || '<div class="i">没有可选的</div>'}</div>` : ''
+    const chH = o.choose ? `${o.choose.length > 6 ? '<input type="search" class="fi" data-cq placeholder="搜索">' : ''}<div class="l">${o.choose.map(n => `<div class="it" data-ch="${esc(n)}"><span class="n" title="${esc(n)}">${esc(n)}</span></div>`).join('') || '<div class="i">没有可选的</div>'}</div>` : ''
     const noB = o.no === null ? '' : `<button type="button" data-cf="no">${esc(o.no || '取消')}</button>`
     cf.innerHTML = `<div class="c"><b class="t">${esc(o.title)}</b>${o.info ? `<div class="i">${esc(o.info)}</div>` : ''}
       ${o.input != null ? `<input type="text" class="fi" data-ci value="${esc(o.input)}" placeholder="${esc(o.ph || '')}">` : ''}
       ${swH ? `<div class="l">${swH}</div>` : ''}${itH ? `${o.cap ? `<div class="i">${esc(o.cap)}</div>` : ''}<div class="l" data-wl>${itH}</div>` : ''}${chH}
       <div class="r">${noB}${o.choose ? '' : `<button type="button" class="${o.pri ? 'pri' : 'bad'}" data-cf="ok">${esc(o.ok || '删除')}</button>`}</div></div>`
     cf.classList.toggle('pri', !!o.pri)
-    cf.classList.toggle('folderMenu', !!o.folderMenu)
     cf.dataset.wlBy = o.wlBy || ''
     cfDim()
     cf.classList.remove('out')
@@ -1926,29 +1736,7 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   // ---------- 3.7 装载和卸下 ----------
   const fOffs = []
   const fOn = (t, ty, fn, o) => { t.addEventListener(ty, fn, o); fOffs.push(() => t.removeEventListener(ty, fn, o)) }
-  // 主题可能让点击落到遮罩下面。先于聊天长按、输入助手和菜单处理按下事件，
-  // 到 click 才收栏，避免触屏在松手时把同一次点击发给刚露出的控件。
-  function guardSidebarBackground(e) {
-    const right = isOpen()
-    if (!right && !root.classList.contains('tsl-open')) return
-    const t = e.target, cover = right ? scrim : D.getElementById('tsl-scrim')
-    if (!cover || !t?.closest) return
-    if (t !== cover) {
-      // 只拦截背景，侧栏、原生抽屉、弹窗和主题编辑中的聊天预览仍独立操作。
-      if (t !== D.body && t !== root && !t.closest('#sheld,#chat,#form_sheld,#send_form,#tsm-plus,#tsm-pad,#tsm-menu,#tsm-bar,#tsm-home,#ts-nav')) return
-      if (t.closest('.tsw,dialog,[role="dialog"],.drawer-content,#ts-side,#tsl-side,#tsl-pg,#tsl-card,#tsl-bond')) return
-    }
-    // 保留脚本内部调用（包括从右栏切到左栏时主动点击遮罩）。
-    if (e.type === 'click' && !e.isTrusted && e.detail === 0) return
-    e.stopImmediatePropagation()
-    // touchstart/end 仍需生成正常点击；按下时禁止输入框抢焦点。
-    if (e.cancelable && !e.type.startsWith('touch')) e.preventDefault()
-    if (e.type === 'click') cover.click()
-  }
   function frameMount() {
-    for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'contextmenu', 'click']) {
-      fOn(W, type, guardSidebarBackground, { capture: true, passive: type.startsWith('touch') })
-    }
     dim = D.createElement('div'); dim.id = 'ts-dim'
     dim.addEventListener('click', () => { lyBack() })
     D.body.appendChild(dim)
@@ -2534,7 +2322,6 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
         ${setLine('隐藏回顶回底按钮', 'nonav', !!s.nonav)}
         ${setLine('关闭回顶回底', 'navoff', !!s.navoff)}
         ${setLine('默认打开最近聊天', 'auto', s.autoRecent !== false)}
-        ${setLine('工具栏', 'toolbar', s.toolbar !== false)}
         ${setLine('美化加载页', 'ldfx', s.ldfx !== false)}
         ${setLine('切换预设时锁定 API', 'lockApi', !!s.lockApi)}
         ${setLine('切换 API 时锁定预设', 'lockPre', !!s.lockPre)}
@@ -2739,7 +2526,6 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   function onBtnDown() { down = btnState() }
   function onBtnClick() {
     const d = down || btnState(); down = null
-    if (d.ly && LAYERS.at(-1)?.back === pgBack && isAlbumList()) return void safe(charUi.back)(true)
     if (d.ly) return void lyBack()
     if (d.panel) return void closePanel()
     openSide(!d.side)
@@ -2786,10 +2572,6 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   // ---------- 8.3 设置里的开关：隐藏角落按钮、隐藏回顶回底按钮、关闭回顶回底 ----------
   function applyFlags() {
     const s = S()
-    root.classList.toggle('tsm-native-tools', s.toolbar === false)
-    if (s.toolbar === false && isOn(pad)) padOpen(false)
-    const toggle = side?.querySelector('input[data-act="toolbar"]')
-    if (toggle) toggle.checked = s.toolbar !== false
     root.classList.toggle('ts-nobtn', !!s.nobtn)
     root.classList.toggle('ts-nonav', !!s.nonav)
     root.classList.toggle('ts-navoff', !!s.navoff)
@@ -2802,7 +2584,6 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   function applyCardBg() {
     const ch = charVal()
     const want = ch && !ch.group && ch.key && ch.key !== 'none' && (S().cardBg || {})[ch.key]
-    if (hmStill && !want && !tsChatId()) return // 退场的气泡仍需原背景，结束时再同步
     if (!want) { root.classList.remove('ts-cardbg'); for (const p of ['--ts-cardbg', '--ts-cbz', '--ts-cbp', '--ts-cbf']) root.style.removeProperty(p); return }
     const v = cbAdjOf(ch.key)
     setVar('--ts-cardbg', `url("/characters/${encodeURIComponent(ch.key)}"), url("${ch.av}")`)
@@ -2827,14 +2608,14 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   }
   const tsChatId = () => { const c = ctx(); let id = ''; try { id = typeof c.getCurrentChatId === 'function' ? c.getCurrentChatId() : c.chatId } catch (e) {} return String(id || '').replace(/\.jsonl$/, '') }
   // 打开某个角色的某条聊天（首页第 31 章也用）
-  async function openChat(avatar, file, valid = () => true) {
+  async function openChat(avatar, file) {
     const c = ctx(), f = String(file || '').replace(/\.jsonl$/, '')
     const i = (c.characters || []).findIndex(x => x && x.avatar === avatar); if (i < 0) { toast('找不到这个角色', 'warning'); return }
     if (c.groupId || String(c.characterId) !== String(i)) {
       await c.selectCharacterById(i)
-      for (let w = 0; valid() && w < 50; w++) { const n = ctx(); if (!n.groupId && String(n.characterId) === String(i) && tsChatId()) break; await wait(100) }
+      for (let w = 0; w < 50; w++) { const n = ctx(); if (!n.groupId && String(n.characterId) === String(i) && tsChatId()) break; await wait(100) }
     }
-    if (valid() && f && tsChatId() !== f && typeof ctx().openCharacterChat === 'function') await ctx().openCharacterChat(f)
+    if (f && tsChatId() !== f && typeof ctx().openCharacterChat === 'function') await ctx().openCharacterChat(f)
   }
 
   // ---------- 9.2 找到最近的聊天 ----------
@@ -2929,7 +2710,7 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   // 锁定聊天记录配置：S().lcRec[聊天] = { u 用户头像文件名, p 预设名, w 全局启用的世界书 }
   // 只记现在这个聊天（lcCurK）的设置：切换聊天的过程中酒馆会发出几个事件，这时候不记，免得记到新聊天名下
   // 切换聊天：先把正在恢复的标记打上，等恢复完（包括酒馆按角色绑定换完用户之后的第二次检查）才重新开始记
-  let lcT = 0, lcBusy = false, lcCurK = '', lcPoll = 0
+  let lcT = 0, lcBusy = false, lcTok = 0, lcCurK = '', lcPoll = 0
   const lcKey = () => {
     const c = ctx(); if (!c) return ''
     const id = tsChatId(); if (!id) return ''
@@ -2944,145 +2725,43 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
     if (!live || !lkOn('lockChat') || lcBusy) return
     const k = lcKey(); if (!k || k !== lcCurK) return
     const r = lcNow(); if (!r.u && !r.p) return
-    if (lcJob?.failed) {
-      // 缺失项未手动修正时，不用别的聊天留下的值覆盖它。
-      if (lcJob.failed.some(key=>lcMatch(lcJob.actual,r,key))) return
-      lcJob.failed=null
-    }
     const all = lcAll(); if (lcSame(all[k], r)) return
     all[k] = r
     clearTimeout(lcT); lcT = setTimeout(() => { lcT = 0; save() }, 800)
   }
-  // 聊天先显示。写配置逐项串行，跨聊天后没有开始的步骤及通知全部作废。
-  let lcJob = null, lcNotice = null, lcWrites = Promise.resolve()
-  const lcActive = job => live && job === lcJob && job.key === lcKey() && lkOn('lockChat')
-  function lcCancel() {
-    lcJob = null
-    lcBusy = false
-    lcCurK = ''
-    lcNotice?.()
-    if (lcT) { clearTimeout(lcT); lcT = 0; save() }
-  }
-  function lcMessage(job,text,kind='info') {
-    if (!lcActive(job) || !W.toastr) return Promise.resolve()
-    return new Promise(resolve => {
-      let box, timer
-      function done(){
-        clearTimeout(timer)
-        if (lcNotice === cancel) lcNotice = null
-        resolve()
-      }
-      function cancel(){ box?.remove?.(); done() }
-      lcNotice = cancel
-      timer = setTimeout(cancel,2600)
-      box = W.toastr[kind](text,'',{timeOut:1150,extendedTimeOut:0,showDuration:130,hideDuration:160,escapeHtml:true,onHidden:done})
-      if (!box) done()
-    })
-  }
-  const lcMatch = (r,n,k) => k==='w' ? Array.isArray(r.w) && JSON.stringify(r.w.slice().sort())===JSON.stringify(n.w) : r[k]===n[k]
-  async function lcStep(job,k) {
-    const r=job.record, valid=()=>lcActive(job)
-    if (!valid() || lcMatch(r,lcNow(),k)) return
-    try {
-      if (k==='p' && hasTHp() && pNames().includes(r.p)) {
-        lkBefore()
-        await TH().loadPreset(r.p)
-      } else if (k==='w' && hasTHb()) {
-        const names=new Set(wbNames())
-        const want=r.w.filter(x=>names.has(x))
-        if (!lcMatch({w:want},lcNow(),'w')) await wbSetGlob(want,valid)
-      } else if (k==='u' && r.u in (pu().personas||{})) await psUse(r.u,valid)
-    } catch (e) { console.warn('[侧边栏] 恢复聊天配置失败',k,e) }
-  }
-  async function lcRun(job) {
-    const r=job.record, keys=['p','w','u'].filter(k=>k==='w'?Array.isArray(r.w):!!r[k])
-    const before=lcNow()
-    // 等酒馆按角色自动绑定身份后复核一次。等待本身不占用写入队列。
-    for (let pass=0; pass<2; pass++) {
-      if (pass) await wait(1500)
-      for (const k of keys) {
-        if (!lcActive(job)) return
-        lcWrites=lcWrites.then(()=>lcStep(job,k)).catch(e=>console.warn('[侧边栏] 恢复设置失败',e))
-        await lcWrites
-      }
+  // 换成记录里的设置，返回换了哪几样
+  async function lcApply(r) {
+    const done = [], n = lcNow(), ps = pu().personas || {}
+    if (r.u && r.u !== n.u && r.u in ps && (await psUse(r.u))) done.push('u')
+    if (r.p && r.p !== n.p && hasTHp() && pNames().includes(r.p)) { lkBefore(); await TH().loadPreset(r.p); done.push('p') }
+    if (hasTHb()) {
+      const all = wbNames(), want = (r.w || []).filter(x => all.includes(x))
+      if (want.join('|') !== n.w.join('|')) { await wbSetGlob(want); done.push('w') }
     }
-    if (!lcActive(job)) return
-    const actual=lcNow(), failed=[]
-    const names={p:'预设',w:'世界书',u:'用户身份'}
-    const values={p:r.p,w:(r.w||[]).join('、')||'无',u:(pu().personas||{})[r.u]||r.u}
-    const results=keys.map(k=>{
-      const ok=lcMatch(r,actual,k)
-      if (!ok) failed.push(names[k])
-      const verb=!ok?'未能恢复':lcMatch(r,before,k)?'当前':k==='w'?'已加载':'已切换至'
-      return [verb+names[k]+'：'+values[k],ok?'info':'warning']
-    })
-    // 失败不把现用的错误配置写回原记录。完成核对即可发送，不必等待所有提示消失。
-    lcBusy=false
-    lcCurK=job.key
-    if (failed.length) {
-      job.failed=keys.filter(k=>!lcMatch(r,actual,k))
-      job.actual=actual
+    return done
+  }
+  // 打开一个聊天：有记录就换回记录里的；1.5 秒后再看一次，被酒馆按角色绑定换掉的再换回来
+  async function lcRestore() {
+    const my = ++lcTok
+    lcBusy = true
+    await wait(600)
+    if (my !== lcTok) return
+    const k = lcKey(); lcCurK = k
+    const r = k && lkOn('lockChat') ? lcAll()[k] : null
+    if (!r) { lcBusy = false; return lcSoon() }
+    let done = []
+    try { done = await lcApply(r) } catch (e) { console.warn('[侧边栏] 恢复聊天配置失败', e) }
+    await wait(1500)
+    if (my !== lcTok) return
+    if (lcKey() === k) { try { (await lcApply(r)).forEach(x => { if (!done.includes(x)) done.push(x) }) } catch (e) {} }
+    await wait(400)
+    if (my !== lcTok) return
+    lcBusy = false
+    if (done.length) {
+      const ps = pu().personas || {}, w = (r.w || []).filter(x => wbNames().includes(x))
+      toast(`已恢复这个聊天上次的设置：用户「${ps[r.u] || r.u || '—'}」，预设「${r.p || '—'}」，世界书「${w.length ? w.join('、') : '无'}」`, 'info', { timeOut: 7000 })
     }
     later()
-    for (const [text,kind] of results) {
-      if (!lcActive(job)) return
-      await lcMessage(job,text,kind)
-    }
-    if (lcActive(job)) await lcMessage(job,failed.length?'请先核对'+failed.join('、')+'再发送':'现在可以开始聊天了',failed.length?'warning':'success')
-  }
-  function lcResume() {
-    const job=lcJob
-    if (!job || job.running || !lcActive(job) || hmTrip || hmMove || hmNative || hmClosing || home?.isConnected) return
-    job.running=true
-    W.requestAnimationFrame(()=> {
-      if (!lcActive(job)) return
-      lcRun(job).catch(e=>{
-        if (!lcActive(job)) return
-        lcBusy=false
-        console.warn('[侧边栏] 恢复聊天设置失败',e)
-        lcMessage(job,'未能恢复聊天配置，请先核对再发送','warning')
-      })
-    })
-  }
-  function lcRestore() {
-    const key=lcKey()
-    if (key && key===lcJob?.key && lcBusy) return
-    lcCancel()
-    if (!key || !lkOn('lockChat') || hmClosing || (hmTrip?.key && hmTrip.key!==key)) return
-    const record=lcAll()[key]
-    if (!record) {
-      lcCurK=key
-      const fresh=lcJob={key,running:true}
-      setTimeout(()=>{if(lcActive(fresh))lcSoon()},600)
-      return
-    }
-    lcJob={key,record:clone(record)}
-    lcBusy=true
-    lcResume()
-  }
-  function lcSendingLocked(){
-    if (hmClosing || hmTrip || hmNative) return true
-    if (!lkOn('lockChat')) return false
-    if (lcJob?.failed && lcActive(lcJob)) lcSoon()
-    return lcBusy || !!lcJob?.failed
-  }
-  function lcBlock(e) {
-    if (!lcSendingLocked() || e.isComposing) return
-    const t=e.target
-    if (e.type==='keydown') {
-      if (t.id==='send_textarea') {
-        if (e.key!=='Enter' || e.shiftKey || (!e.ctrlKey && !e.altKey && ctx().shouldSendOnEnter?.()===false)) return
-      } else if (t.matches?.('input,textarea,[contenteditable=true]') || !(e.key==='ArrowRight'||(e.key==='Enter'&&(e.ctrlKey||e.altKey)))) return
-    } else if(e.type==='swiped-left') {
-      if (!t.closest?.('#sheld')) return
-    } else if (e.type==='submit' ? t.id!=='send_form' : !t.closest?.('#send_but,#option_continue,#option_regenerate,#option_impersonate,#mes_continue,#mes_impersonate,#chat .swipe_right,[data-mk="regen"]')) return
-    if (lcJob?.failed && lcActive(lcJob)) {
-      lcSoon()
-      if (!lcJob.failed) return
-      if (!lcNotice) lcMessage(lcJob,'请先重新选择未恢复的配置，或关闭「锁定聊天记录配置」','warning')
-    }
-    e.preventDefault()
-    e.stopImmediatePropagation()
   }
   // 装载（第 32.1 节调用）：监听都记在 fOffs 里，卸下时一起去掉
   function lkMount() {
@@ -3096,8 +2775,7 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
     }, true)
     // 在世界书页里点启用、关闭这类改动没有事件：每 3 秒看一次，变了就记下来
     lcPoll = setInterval(lcSoon, 3000)
-    fOffs.push(() => { clearInterval(lcPoll); lcCancel() })
-    for (const type of ['click','keydown','submit','swiped-left']) fOn(W,type,lcBlock,true)
+    fOffs.push(() => { clearInterval(lcPoll); clearTimeout(lcT); lcTok++ })
     const c = ctx(), es0 = c && c.eventSource, et = (c && c.eventTypes) || {}
     if (!es0) return
     const hook = (k, f) => { if (!et[k]) return; es0.on(et[k], f); fOffs.push(() => { try { es0.removeListener(et[k], f) } catch (e) {} }) }
@@ -3105,10 +2783,7 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
     hook('OAI_PRESET_CHANGED_AFTER', lkAfter)
     hook('CONNECTION_PROFILE_LOADED', () => setTimeout(lkProfile, 300))
     // 切换聊天：上一个聊天还没存的记录先存好，再恢复新聊天的
-    hook('CHAT_CHANGED', lcRestore)
-    hook('GENERATION_AFTER_COMMANDS', (type,opts,dryRun) => {
-      if (!dryRun && type!=='quiet' && lcSendingLocked()) ctx().stopGeneration?.()
-    })
+    hook('CHAT_CHANGED', () => { if (lcT) { clearTimeout(lcT); lcT = 0; save() } lcRestore() })
     for (const k of ['PERSONA_CHANGED', 'WORLDINFO_SETTINGS_UPDATED', 'MESSAGE_SENT']) hook(k, lcSoon)
   }
 
@@ -4997,61 +4672,16 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
       if (t.checked) setTimeout(() => cbOpen(ch.key), 60)
       return
     }
-    if (['nobtn', 'nonav', 'navoff', 'toolbar'].includes(a)) { s[a] = t.checked; save(); applyFlags(); return layoutLater() }
+    if (['nobtn', 'nonav', 'navoff'].includes(a)) { s[a] = t.checked; save(); applyFlags(); return layoutLater() }
     if (a === 'auto') { s.autoRecent = t.checked; return save() }
     // 三个锁定（见 9.4）：打开「锁定聊天记录配置」时，先把当前聊天的设置记下来
-    if (['lockApi', 'lockPre', 'lockChat'].includes(a)) { s[a] = t.checked; save(); if (a === 'lockChat') { lcCancel(); lcCurK=lcKey(); if(t.checked) lcSoon() } return }
+    if (['lockApi', 'lockPre', 'lockChat'].includes(a)) { s[a] = t.checked; save(); if (a === 'lockChat' && t.checked) lcSoon(); return }
     // 美化加载页：保存后自动写入或删掉自定义 CSS 里的那一段
     if (a === 'ldfx') { s.ldfx = t.checked; save(); toast(t.checked ? '已打开，刷新页面后能看到新的加载页' : '已关闭，加载页恢复原样', 'info') }
   }
 
   // ==================== 15. 回顶 / 回底，以及屏幕高度、输入框位置 ====================
   let navRaf = 0, inRo = null, navMo = null
-  let chatLayout = null, inputMo = null
-  const inputIds = ['form_sheld', 'send_form', 'qr--bar', 'input_helper_toolbar', 'tsm-pad', 'tsm-bar']
-  const inputParts = inputIds.map(id => '#' + id).join(',')
-  const inputNodes = () => inputIds.map(id => D.getElementById(id)).filter(Boolean)
-  const atEnd = ch => ch.scrollHeight - ch.clientHeight - ch.scrollTop <= 20
-  function rememberScroll(e) {
-    const ch = e.target
-    // 尺寸变化引发的 scroll 可能先于 ResizeObserver，保留变化前的阅读状态。
-    if (chatLayout?.ch === ch && ch.clientHeight === chatLayout.height && ch.clientWidth === chatLayout.width) chatLayout.pinned = atEnd(ch)
-  }
-  function releaseChat() {
-    const ch = chatLayout?.ch
-    if (ch) {
-      ch.classList.remove('ts-input-overlap')
-      ch.style.removeProperty('--ts-chat-gap')
-    }
-    chatLayout = null
-  }
-  function fitChat(inputTop) {
-    const ch = D.getElementById('chat')
-    if (!ch || !ch.clientHeight) return
-    if (chatLayout && chatLayout.ch !== ch) releaseChat()
-    const prev = chatLayout, height = ch.clientHeight, width = ch.clientWidth
-    const gap = Math.max(0, Math.ceil(ch.getBoundingClientRect().bottom - inputTop))
-    const changed = gap !== (prev?.gap || 0) || (prev && (height !== prev.height || width !== prev.width))
-    const pinned = prev ? prev.pinned : atEnd(ch)
-    if (gap !== (prev?.gap || 0)) {
-      // 正常布局已为表单留出高度，只给真正覆盖聊天区的部分让位。
-      ch.classList.remove('ts-input-overlap')
-      if (gap > (parseFloat(W.getComputedStyle(ch).paddingBottom) || 0)) {
-        ch.style.setProperty('--ts-chat-gap', gap + 'px')
-        ch.classList.add('ts-input-overlap')
-      } else ch.style.removeProperty('--ts-chat-gap')
-    }
-    if (changed && pinned) ch.scrollTop = ch.scrollHeight
-    if (changed && menuSt) menuSt.layoutScroll = ch.scrollTop
-    chatLayout = { ch, height: ch.clientHeight, width: ch.clientWidth, gap, pinned: atEnd(ch) }
-  }
-  function observeInputs() {
-    if (!inRo) return
-    inRo.disconnect()
-    for (const node of inputNodes()) inRo.observe(node)
-    const chat = D.getElementById('chat')
-    if (chat) inRo.observe(chat)
-  }
   function scroller() {
     for (const el of [$('#chat'), $('#sheld'), D.scrollingElement]) if (el && el.scrollHeight - el.clientHeight > 4) return el
     return $('#chat')
@@ -5060,19 +4690,9 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
     navRaf = 0
     const vv = W.visualViewport
     setVar('--ts-vh', Math.round(vv ? vv.height : W.innerHeight) + 'px')
-    const bottom = vv ? vv.offsetTop + vv.height : W.innerHeight
-    // 键盘只缩小可视区时让输入框随之上移，双指缩放时保留原布局。
-    if (vv && vv.scale === 1 && bottom < W.innerHeight - 1) setVar('--ts-chat-vh', Math.floor(bottom) + 'px')
-    else root.style.removeProperty('--ts-chat-vh')
-    let inTop = vv && vv.scale !== 1 ? W.innerHeight : bottom
-    for (const node of inputNodes()) {
-      const r = node.getBoundingClientRect()
-      if (!r.width || !r.height || r.top <= 0 || r.top >= inTop) continue
-      if (W.getComputedStyle(node).visibility !== 'hidden') inTop = r.top
-    }
-    setVar('--ts-in-h', Math.max(0, Math.round(W.innerHeight - inTop)) + 'px')
-    fitChat(inTop)
-    if (menuSt) menuPlace()
+    const f = $('#send_form') || $('#form_sheld')
+    let inTop = 0
+    if (f) { const r = f.getBoundingClientRect(); if (r.height) { inTop = r.top; setVar('--ts-in-h', Math.max(0, Math.round(W.innerHeight - r.top)) + 'px') } }
     if (!navU || !navD) return
     if (inTop > 0) { const v = Math.round(inTop - 40) + 'px'; if (navD.style.top !== v) { navD.style.setProperty('top', v, 'important'); navD.style.setProperty('bottom', 'auto', 'important') } }
     // 「隐藏回顶回底按钮」只是看不见，照样能点；「关闭回顶回底」、侧边栏或页面开着时整个不显示（见 2.5）
@@ -5084,35 +4704,17 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   // 只在滚动、窗口变化、输入框变高、聊天内容变化时重新计算
   function bindNav() {
     D.addEventListener('scroll', layoutLater, true)
-    D.addEventListener('scroll', rememberScroll, true)
     W.addEventListener('resize', layoutLater)
-    W.visualViewport?.addEventListener('resize', layoutLater)
-    W.visualViewport?.addEventListener('scroll', layoutLater)
-    if (W.ResizeObserver) {
-      inRo = new W.ResizeObserver(layoutLater)
-      observeInputs()
-      const form = $('#form_sheld') || $('#send_form')
-      if (form) {
-        inputMo = new W.MutationObserver(records => {
-          const hasInput = n => n.matches?.(inputParts) || n.querySelector?.(inputParts)
-          if (records.some(r => [...r.addedNodes, ...r.removedNodes].some(hasInput))) observeInputs()
-          layoutLater()
-        })
-        inputMo.observe(form, { childList: true, subtree: true })
-      }
-    }
+    if (W.visualViewport) W.visualViewport.addEventListener('resize', layoutLater)
+    const f = $('#send_form') || $('#form_sheld')
+    if (f && W.ResizeObserver) { inRo = new W.ResizeObserver(layoutLater); inRo.observe(f) }
     const ch = $('#chat'); if (ch) { navMo = new W.MutationObserver(layoutLater); navMo.observe(ch, { childList: true }) }
     layoutTick()
   }
   function unbindNav() {
     D.removeEventListener('scroll', layoutLater, true)
-    D.removeEventListener('scroll', rememberScroll, true)
     W.removeEventListener('resize', layoutLater)
     if (W.visualViewport) W.visualViewport.removeEventListener('resize', layoutLater)
-    W.visualViewport?.removeEventListener('scroll', layoutLater)
-    if (inputMo) { inputMo.disconnect(); inputMo = null }
-    releaseChat()
-    root.style.removeProperty('--ts-chat-vh')
     if (inRo) { inRo.disconnect(); inRo = null }
     if (navMo) { navMo.disconnect(); navMo = null }
     if (navRaf) W.cancelAnimationFrame(navRaf); navRaf = 0
@@ -5228,23 +4830,17 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   const pgSel = new Set(), pgTF = new Set()
   // 列表和编辑页合在一页的：标题换成切换开关，左边列表、右边编辑
   const PG_SEG = { char: ['角色列表', '编辑角色'], user: ['用户列表', '编辑用户'] }
-  const isAlbumList = (k = pgK) => k === 'char' || k === 'user'
   const pgDir = () => ((S().pgSort || {})[pgK] === -1 ? -1 : 1)
   // 编辑页那一半（.tsp-ed）里的点击和输入交给编辑页处理（17.7），其余交给列表
   const pgEl = () => layer('tsp', '', el => {
     el.addEventListener('click', e => {
       const t = e.target
-      const tab = t.closest('.charHead [data-sv]')
-      if (tab) return void safe(pgSeg)(Number(tab.dataset.sv))
+      if (t.closest('[data-seg]')) return void safe(pgSeg)()
       if (t.closest('.tsp-ed')) return peClick(e)
       const P = PG[pgK]; if (P) safe(P.click)(t, e)
     })
     for (const ty of ['input', 'change']) el.addEventListener(ty, e => { if (e.target.closest('.tsp-ed')) peInput(e); else pgInput(e) })
     el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.tsp-ed [data-tagn]')) { e.preventDefault(); peTagAdd() } })
-    el.addEventListener('keydown',e=>{
-      if(!isAlbumList()||!e.target.matches('.pick')||!['Enter',' '].includes(e.key))return
-      e.preventDefault();e.target.click()
-    })
     const inEd = e => !!(e.target.closest && e.target.closest('.tsp-ed'))
     el.addEventListener('pointerdown', e => { if (inEd(e)) return; const P = PG[pgK]; if (P && P.down) P.down(e) })
     // 长按大图、拖进分类（17.3）：手指移动、松开、被浏览器拿去滚动时都要知道
@@ -5253,6 +4849,11 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
     el.addEventListener('touchmove', e => { const P = PG[pgK]; if (P && P.tmove) P.tmove(e) }, { passive: false })
     el.addEventListener('contextmenu', e => { if (inEd(e)) return; const P = PG[pgK]; if (P && P.ctx) P.ctx(e) })
   })
+  // 标题左边那一格：在某个分类里面时显示「分类角色 / 分类用户」
+  function pgSegLbl() {
+    const sg = PG_SEG[pgK], b = $('[data-sv="0"]', pgEl()); if (!sg || !b) return
+    b.textContent = pgMode.startsWith('f:') ? (pgK === 'char' ? '分类角色' : '分类用户') : sg[0]
+  }
   function pgOpen(k) {
     const P = PG[k]; if (!P) return
     if (k === 'api') importSavedApis().catch(errs)
@@ -5260,30 +4861,25 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
     pgK = k; pgQ = ''; pgMulti = false; pgSel.clear(); pgV = 0
     pgMode = P.fold ? 'fold' : 'all'; pgTF.clear(); pgTO = false; pgTM = false
     const el = pgEl(), sg = PG_SEG[k]
-    charUi.reset()
-    el.classList.toggle('charView',isAlbumList(k))
-    el.classList.remove('albumPage','gridPage','allPage','charEditing')
     const list = '<div class="tb"></div><div class="mn btns"></div><div class="tagbar"></div><div class="bd"></div>'
     el.innerHTML = sg
-      ? (isAlbumList(k) ? '<svg style="position:fixed;width:0;height:0" aria-hidden="true"><defs><clipPath id="mg-char-pocket" clipPathUnits="objectBoundingBox"><path d="M0 .19 Q0 0 .10 0H.29 C.37 0 .35 .099 .43 .099 H.57 C.65 .099 .63 0 .71 0 H.90 Q1 0 1 .19 V.81 Q1 1 .90 1 H.10 Q0 1 0 .81Z"/></clipPath></defs></svg>' : '') + hdSeg(sg[0], sg[1], 0) + `<div class="pvs"><div class="pv" data-pv="0">${list}</div><div class="pv tsp-ed" data-pv="1" hidden></div></div>` + FD
+      ? hdSeg(sg[0], sg[1], 0) + `<div class="pvs"><div class="pv" data-pv="0">${list}</div><div class="pv tsp-ed" data-pv="1" hidden></div></div>` + FD
       : hd(P.title) + list + FD
     $('.mn', el).innerHTML = P.menu || ''
-    if (isAlbumList(k)) $('.hd.sg', el).classList.add('charHead')
-    pgBar(); pgTagbar(); pgList()
+    pgSegLbl(); pgBar(); pgTagbar(); pgList()
     lyOpen(el, pgBack)
     $('.bd', el).scrollTop = 0
   }
   // 换到分类页、全部、某个分类：内容左右滑动
   function pgGo(m) {
-    if (isAlbumList()) return charUi.go(m)
     pgMode = m; pgMulti = false; pgSel.clear(); pgQ = ''
-    pgBar(); pgTagbar()
+    pgSegLbl(); pgBar(); pgTagbar()
     const b = $('.bd', pgEl())
     slide(b, m !== 'fold', () => { pgList(); if (b) b.scrollTop = 0 })
   }
   // 右上角的 × 和空白处：编辑页有改动时先问是否保存
   async function pgBack() { if (await peLeave()) pgClose() }
-  function pgClose() { if (isAlbumList()) charUi.dispose(true); clearInterval(pgWT); if (wpDrag) dgEnd(false); if (peHost) peDrop(); lyClose(pgEl()) }
+  function pgClose() { clearInterval(pgWT); if (wpDrag) dgEnd(false); if (peHost) peDrop(); lyClose(pgEl()) }
   // 切到左边（0 列表）或右边（1 编辑）；fill 在旧内容滑出后换内容
   function pgShow(i, fill) {
     const el = pgEl(), box = $('.pvs', el), seg = $('[data-seg]', el)
@@ -5294,26 +4890,23 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
       pgV = i
     }
     if (!box || pgV === i) return go()
-    if (isAlbumList()) return charUi.show(i,go)
     slide(box, i === 1, go)
   }
   // 编辑某一个：id 为 null 时新建。正在编辑另一个而且有改动时，先问是否保存
-  async function pgEdit(id, valid) {
+  async function pgEdit(id) {
     const k = pgK
     if (!(await peLeave())) return
-    const st = await peMake(k, id); if (!st || pgK !== k || (valid && !valid())) return
+    const st = await peMake(k, id); if (!st || pgK !== k) return
     const host = $('.pv[data-pv="1"]', pgEl()); if (!host) return
-    if (isAlbumList(k)) { if (!lyOn(pgEl())) return; charUi.select(id) }
     pgShow(1, () => { peRender(st, host); const b = $('.bd', host); if (b) b.scrollTop = 0 })
   }
-  // 列表编辑正在使用的对象，相册编辑眼前这张卡。切回时走原有保存确认和返回流程。
-  function pgSeg(i) {
-    if (!isAlbumList() || i === pgV) return
-    if (i === 0) return charUi.back()
-    const album = pgEl().classList.contains('albumPage')
-    const id = album ? charUi.current() : PG[pgK].cur()
-    if (!id) return toast(album ? '这里还没有卡片' : pgK === 'char' ? '当前没有打开角色，请先选择一张角色卡' : '当前没有正在使用的用户，请先选择一张用户卡', 'info')
-    return charUi.edit(id)
+  // 标题的切换开关：从列表切到编辑时，编辑的是现在正在用的角色或用户；切回列表时，有改动先问是否保存
+  async function pgSeg() {
+    const P = PG[pgK]; if (!P || !PG_SEG[pgK]) return
+    if (pgV === 1) { if (!(await peLeave())) return; return pgShow(0, pgList) }
+    const cur = P.cur()
+    if (!cur) return toast(pgK === 'char' ? '现在没有打开角色。长按卡片后点铅笔，可以编辑那一个' : '现在没有正在用的用户', 'info')
+    pgEdit(cur)
   }
   // 搜索栏：画完以后，把其他插件加的按钮放在搜索框右边（17.9）
   function pgBar() { const P = PG[pgK]; if (!P) return; const el = pgEl(); $('.tb', el).innerHTML = P.bar(); plMount(el, pgK) }
@@ -5322,10 +4915,9 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
     const P = PG[pgK]; if (!P) return
     const el = pgEl()
     el.classList.toggle('multi', pgMulti)
-    el.classList.toggle('grid', isAlbumList() || pgMode === 'fold' || !!(P.grid && P.grid()))
+    el.classList.toggle('grid', pgMode === 'fold' || !!(P.grid && P.grid()))
     el.classList.toggle('srch', !!pgQ.trim())
-    if (isAlbumList()) charUi.draw($('.bd',el),P.items())
-    else $('.bd', el).innerHTML = P.list()
+    $('.bd', el).innerHTML = P.list()
     pgSig = P.sig ? P.sig() : ''
   }
   // 侧边栏刷新时调用：列表内容变了（比如导入了新角色）就重画，否则只更新「当前正在用」的高亮
@@ -5428,15 +5020,14 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   }
   async function fdMenu(fid) {
     const f = fdOf(pgK), x = f.list.find(y => y.id === fid); if (!x) return
-    const askFolder = options => ask({ ...options, folderMenu: true })
-    const r = await askFolder({ title: x.name, choose: ['重命名', '删除分类'], dangerChoice: '删除分类' })
+    const r = await ask({ title: x.name, choose: ['重命名', '删除分类'] })
     if (!r || !r.val) return
     if (r.val === '重命名') {
-      const q = await askFolder({ title: '重命名分类', input: x.name, ph: '分类名称', ok: '确定', pri: true })
-      if (q && q.val && q.val !== x.name) { x.name = q.val; save(); pgList() }
+      const q = await ask({ title: '重命名分类', input: x.name, ph: '分类名称', ok: '确定', pri: true })
+      if (q && q.val && q.val !== x.name) { x.name = q.val; save(); pgSegLbl(); pgList() }
       return
     }
-    const q = await askFolder({ title: '删除分类', info: `要删除「${x.name}」。里面的${pgK === 'char' ? '角色' : '用户'}不会删除，会回到未分类。` })
+    const q = await ask({ title: '删除分类', info: `要删除「${x.name}」。里面的${pgK === 'char' ? '角色' : '用户'}不会删除，会回到未分类。` })
     if (!q) return
     f.list = f.list.filter(y => y !== x)
     for (const k in f.map) if (f.map[k] === fid) delete f.map[k]
@@ -5458,7 +5049,7 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   function dgMove(e) {
     const d = wpDrag; if (!d) return
     d.g.style.transform = `translate(${e.clientX - 32}px,${e.clientY - 48}px)`
-    const o = D.elementFromPoint(e.clientX, e.clientY), f = o && o.closest && o.closest('#tsp :is(.fd,.charView .folder)[data-fid]')
+    const o = D.elementFromPoint(e.clientX, e.clientY), f = o && o.closest && o.closest('#tsp .fd[data-fid]')
     if (d.over !== f) { if (d.over) d.over.classList.remove('drop'); if (f) f.classList.add('drop'); d.over = f || null }
     const bd = $('.bd', pgEl())
     if (bd) { const r = bd.getBoundingClientRect(); if (e.clientY < r.top + 40) bd.scrollTop -= 10; else if (e.clientY > r.bottom - 40) bd.scrollTop += 10 }
@@ -5475,564 +5066,6 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   }
   // 多选结束：关掉多选，搜索栏、标签栏、列表一起重画
   function pgMultiOff() { pgMulti = false; pgSel.clear(); pgBar(); pgTagbar() }
-  // 角色与用户共用相册和整理交互。资料、分类和头像按当前页的类型读取。
-  const charUi = (() => {
-    let current = '', stop, locked = false, savedTop = 0, previous = '', folderView = null, editTop = 0
-    let openingTurn=null, gridZoom=null, leaving=null
-    const motion = ms => W.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms
-    // 从三列卡片打开的相册沿用当前模式、搜索词和标签，不创建或修改分类。
-    const inAlbum = () => pgMode.startsWith('f:') || !!folderView?.sourceId
-    const pic = (p,kind) => {
-      const small = sqImg(pgK,p.id) || p.av
-      const src = kind === 'thumb' ? small : bust(p.big)
-      return '<img alt="" loading="lazy" draggable="false" src="'+esc(src)+'" data-fb="'+esc(small)+'">'
-    }
-    function dispose(drop=false){
-      stop?.();stop=null
-      if(drop&&leaving){leaving.el.inert=false;leaving=null}
-      if(drop&&folderView){folderView.bd.remove();folderView=null}
-    }
-    function reset(){dispose(true);current='';savedTop=0;previous='';locked=false;gridZoom=null}
-    // 一次只保留当前角色或用户列表。列表内容、排序或图片变了就走原来的重绘路径。
-    function restoreList(keptPosition=false){
-      const cache=folderView
-      if(!cache){go('fold');return false}
-      folderView=null
-      const {bd,view}=cache,el=pgEl()
-      const reuse=cache.sig===PG[pgK].sig() && cache.stamp===avBust && cache.order===pgDir()
-      dispose()
-      pgMode=cache.mode;pgQ=cache.query;pgMulti=false;pgSel.clear()
-      view.remove()
-      bd.inert=false;bd.classList.remove('parked');bd.style.cssText=cache.style
-      if(!$('.tb input',el)){pgBar();pgTagbar()}
-      el.classList.remove('multi')
-      el.classList.toggle('srch',!!pgQ.trim())
-      if(reuse){header();pgSig=cache.sig}
-      else pgList()
-      if(!reuse||!keptPosition)bd.scrollTop=savedTop
-      return reuse
-    }
-    function tool(kind,key,glyph,text,cls='ib',attrs=''){
-     return '<button type="button" class="'+cls+'" data-'+kind+'="'+key+'" title="'+esc(text)+'" aria-label="'+esc(text)+'" '+attrs+'><i class="fa-solid fa-'+glyph+'"></i></button>'
-    }
-    const pencil=()=>tool('pa','multi','pencil',pgMulti?'退出整理':'整理','ib'+(pgMulti?' on':''),'aria-pressed="'+pgMulti+'"');
-    const batch=()=>'<div class="batch">'+tool('pa','nf','folder-plus','把选中的放进分类')+tool('pa','mdel','trash-can','删除选中的','ib bad')+'</div>';
-    function card(p,cur,drag){
-     const selected=pgSel.has(p.id);
-     const user = pgK === 'user'
-     const label = user && p.sub ? p.name + ' · ' + p.sub : p.name
-     const note = user && p.sub ? '<span class="sm" title="'+esc(p.sub)+'">'+esc(p.sub)+'</span>' : ''
-     const active = cur === p.id
-     const use = user && pgMulti ? tool('ra','use','user-check',(active?'正在使用':'使用此身份')+' · '+label,active?'ab on':'ab',active?'disabled':'') : ''
-     const mark=pgMulti?'<span class="ck'+(selected?' on':'')+'"><i class="fa-solid fa-check"></i></span>':'';
-     const actions=pgMulti?'<div class="actions">'+
-     (user?use:tool('ra','exp','file-export','导出','ab'))+tool('ra','copy','copy','复制','ab')+
-     tool('ra','del','trash-can','删除','ab')+tool('ra','pin','thumbtack',p.pin?'取消置顶':'置顶',p.pin?'ab on':'ab')+
-     (p.fid?tool('ra','out','folder-minus','移出分类','ab'):'')+'</div>':'';
-     return '<div class="row'+(p.id===cur?' cur':'')+'" data-id="'+esc(p.id)+'"'+(drag?' data-drag="1"':'')+'><div data-pick="1" class="pick'+(note?' hasNote':'')+'" tabindex="0" role="button" aria-label="'+esc(label)+'" '+(pgMulti?'aria-pressed="'+selected+'"':'')+'>'+mark+'<span class="av">'+pic(p)+'</span><div class="txt"><span class="nm" title="'+esc(p.name)+'">'+esc(p.name)+'</span>'+note+'</div></div>'+actions+'</div>'
-    }
-    function folderCard(f,arr){
-
-     const stack=arr.slice(0,4);if(stack.length>1)stack.push(stack.shift());
-     const layers=stack.map((p,i)=>'<div class="paper'+(i===stack.length-1?' front':'')+'" data-cover="'+esc(p.id)+'">'+pic(p)+'</div>').join('')
-     // 直接模糊同一组图片的下半部，避免移动端裁剪路径使背景滤镜失效。
-     return '<article class="folder" data-fid="'+esc(f.id)+'">'+layers+
-     '<div class="lip"><div class="reflection" aria-hidden="true">'+layers+'</div><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M0 19 Q0 0 10 0H29 C37 0 35 9.9 43 9.9 H57 C65 9.9 63 0 71 0 H90 Q100 0 100 19 V81 Q100 100 90 100 H10 Q0 100 0 81Z"/></svg></div>'+
-     '<button class="openFolder" data-a="enter"><span class="caption"><b>'+esc(f.name)+'</b><small>'+arr.length+(pgK==='user'?' 个用户':' 个角色')+'</small></span></button>'+
-     '<button class="folderDots" data-a="folderMenu" aria-label="管理'+esc(f.name)+'"><i></i><i></i><i></i></button></article>'
-    }
-    function bar(q,addT){
-      if(inAlbum())return ''
-      const fold = pgMode==='fold'
-      const sort = '<button type="button" class="ib" data-pa="sort" title="切换排序"><span>'+(pgDir()<0?'Z-A':'A-Z')+'</span></button>'
-      return (fold?q+tool('pa','all','expand','展开全部'):tool('pa','home','chevron-left','返回分类')+q+sort)
-        +(pgMulti?batch():'')+pencil()+tool('pa','add','plus',addT,'ib add')
-    }
-    function header(){
-      const el=pgEl(), folder=inAlbum(), editing=pgV===1
-      el.classList.toggle('charEditing',editing)
-      el.classList.toggle('albumPage',folder&&!pgMulti&&!editing)
-      el.classList.toggle('gridPage',folder&&pgMulti&&!editing)
-      el.classList.toggle('allPage',pgMode==='all'&&!folder&&!editing)
-      const h=$('.charHead',el)
-      // 保留主题页同款滑块节点，切换时只更新两边的操作按钮。
-      $('.hl',h).innerHTML=folder||editing?tool('pa','back','chevron-left','返回'):''
-      $('.albumTools',h)?.remove()
-      if(folder&&pgMulti&&!editing)h.insertAdjacentHTML('beforeend','<div class="albumTools">'+batch()+pencil()+'</div>')
-    }
-    function draw(bd,items){
-      dispose()
-      const cur=PG[pgK].cur(), f=fdOf(pgK), folder=pgMode.startsWith('f:'), search=pgQ.trim().toLowerCase(), dir=pgDir()
-      const sort=arr=>arr.sort((a,b)=>(b.pin-a.pin)||dir*a.name.localeCompare(b.name,'zh')||dir*String(a.sub||'').localeCompare(String(b.sub||''),'zh'))
-      const folders=new Map(f.list.map(x=>[x.id,[]]))
-      for(const p of items){
-        p.fid=folders.has(f.map[p.id])?f.map[p.id]:''
-        if(p.fid)folders.get(p.fid).push(p)
-      }
-      const inside=folder&&folders.get(pgMode.slice(2))
-      if(folder&&!inside){pgMode='fold';pgMultiOff()}
-      header()
-      const fromList=!!folderView?.sourceId, fold=pgMode==='fold', show=fold&&!search&&!fromList
-      // 相册、缩略图和三列整理共用可见列表，搜索结果也包含已分类的匹配项。
-      const unclassified=fold&&(!search||(pgMulti&&!fromList))
-      const arr=sort(inside || items.filter(p=>!(unclassified&&p.fid)&&(!search||p.find.toLowerCase().includes(search))&&(!pgTF.size||p.tags.some(t=>pgTF.has(t)))))
-      if((inside||fromList)&&!pgMulti){bd.replaceChildren();album(bd,arr);return}
-      const top=show?'<div class="fds">'+f.list.map(fd=>folderCard(fd,sort(folders.get(fd.id)))).join('')+'</div><b class="sub">未分类</b>':''
-      const shown=new Set(arr.map(p=>p.id))
-      pgSel.forEach(id=>{if(!shown.has(id))pgSel.delete(id)})
-      bd.innerHTML=top+(arr.length?'<div class="lst">'+arr.map(p=>card(p,cur,show)).join('')+'</div>':'<div class="empty">'+(search||pgTF.size?'没有符合的结果':'无')+'</div>')
-    }
-    // 主卡始终是原图。用文件夹纸片的真实中心、倾角和比例对齐相册，避免逐帧改变布局。
-    function foldedPose(photo,stage,rect,tilt,fw,fh){
-      const dx=rect.left+rect.width/2-stage.left-stage.width/2
-      const dy=rect.top+rect.height/2-stage.top-stage.height/2
-      const x=fw/photo.offsetWidth,y=fh/photo.offsetHeight
-      const pose='translate(-50%,-50%) translate3d('+dx+'px,'+dy+'px,0) '+(tilt==='none'?'':tilt)+' scale('+x+','+y+')'
-      const zoom=Math.max(x,y)
-      return {pose, crop:'scale('+zoom/x+','+zoom/y+')'}
-    }
-    function unfoldRole(el,photo,front,from,tilt,fw,fh){
-      const album=$('.album',el),stage=photo.parentElement
-      const {pose,crop}=foldedPose(photo,stage.getBoundingClientRect(),from,tilt,fw,fh)
-      const animations=[],detach=stop
-      const play=(node,frames,duration,delay=0)=>{
-        animations.push(node.animate(frames,{duration,delay,fill:'backwards',easing:'cubic-bezier(.24,.7,.28,1)'}))
-      }
-      album.classList.add('flying')
-      play(photo,[{transform:pose,transformOrigin:'center'},{transform:'translate(-50%,-50%)',transformOrigin:'center'}],360)
-      const focus=folderView?.sourceId?'center':'50% 25%'
-      play(front,[{transform:crop,transformOrigin:focus},{transform:'none',transformOrigin:focus}],360)
-      let at=255
-      for(const side of $$('.photo',stage)){
-        if(side===photo||side.style.opacity==='0')continue
-        play(side,{translate:[(+side.dataset.d<0?'-15px':'15px')+' 0','0 0'],opacity:[0,1]},170,at)
-        at+=32
-      }
-      play($('.charHead .hl',el),{opacity:[0,1]},160,at)
-      for(const node of $$('.info,.fan,.foot button',album)){
-        play(node,{translate:['0 10px','0 0'],opacity:[0,1]},190,at+=38)
-      }
-      function finish(){
-        if(stop!==interrupt)return
-        stop=detach
-        for(const a of animations)a.cancel()
-        album.classList.remove('flying')
-        album.removeEventListener('pointerdown',finish,true)
-        album.removeEventListener('keydown',finish,true)
-        W.removeEventListener('resize',finish)
-      }
-      function interrupt(){finish();detach?.()}
-      stop=interrupt
-      album.addEventListener('pointerdown',finish,true)
-      album.addEventListener('keydown',finish,true)
-      W.addEventListener('resize',finish)
-      animations.at(-1).onfinish=finish
-    }
-    function foldRole(){
-      const el=pgEl(),album=$('.album',el),photo=album&&$('.photo[aria-current=true]',album)
-      if(!photo?.offsetWidth||!motion(1))return go('fold')
-      const sourceId=folderView?.sourceId, fid=sourceId||pgMode.slice(2)
-      const frame=album.getBoundingClientRect(),base=el.getBoundingClientRect()
-      // 先一次读完相册坐标。改动 flying 或 inert 后再读边框会强制浏览器提前排版。
-      const left=frame.left-base.left-el.clientLeft,top=frame.top-base.top-el.clientTop
-      const stage=photo.parentElement.getBoundingClientRect()
-      const size={w:photo.offsetWidth,h:photo.offsetHeight}
-      const cached=folderView?.landing
-      let target=cached?.paper.isConnected&&cached.fid===fid&&folderView.bd.scrollTop===savedTop&&
-        base.width===cached.width&&base.height===cached.height&&base.left===cached.left&&base.top===cached.top?cached:null
-      const states=[]
-      for(const node of $$('.photo,.info,.fan,.foot button',album)){
-        if(node!==photo&&node.style.opacity==='0'&&!node.getAnimations().length)continue
-        const s=W.getComputedStyle(node),opacity=+s.opacity
-        if(node!==photo&&!opacity)continue
-        const card=node.classList.contains('photo'),r=card?stage:node.getBoundingClientRect()
-        const [tx,ty]=(s.translate||'none').split(' ').map(parseFloat)
-        const w=card?parseFloat(s.width):0,h=card?parseFloat(s.height):0
-        // 把原有旋转中心到卡片中心的偏移写进两端的位移，避免逐帧变更 transform-origin。
-        const oy=card?parseFloat(s.transformOrigin.split(' ')[1])-h/2:0
-        const matrix=s.transform==='none'?'matrix(1,0,0,1,0,0)':s.transform
-        const from='translate('+(tx||0)+'px,'+((ty||0)+oy)+'px) '+matrix+' translateY('+(-oy)+'px)'
-        states.push({node,card,r,from,opacity,w,h})
-      }
-      const img=$('img',photo),crop=img&&W.getComputedStyle(img).transform
-      dispose()
-      album.inert=true
-      album.classList.add('flying')
-      Object.assign(album.style,{position:'absolute',pointerEvents:'none',zIndex:4,
-        left:left+'px',top:top+'px',width:frame.width+'px',height:frame.height+'px'})
-      for(const {node} of states)Object.assign(node.style,{transition:'none',transformOrigin:'center',translate:'none'})
-      if(el.moveBefore)el.moveBefore(album,null)
-      else el.appendChild(album)
-      // 原列表仍在原位时直接沿用展开前的封面数据；旋转屏幕或内容更新后重新定位。
-      if(!restoreList(!!target))target=null
-      const list=$('.pvs',el)
-      if(!target){
-        const paper=sourceId
-          ? $$('.row[data-id]',list).find(row=>row.dataset.id===sourceId)?.querySelector('.pick')
-          : $$('.folder',list).find(f=>f.dataset.fid===fid)?.querySelector('.paper.front')
-        if(!paper?.offsetWidth){album.remove();return}
-        target={paper,rect:paper.getBoundingClientRect(),tilt:W.getComputedStyle(paper).transform,fw:paper.offsetWidth,fh:paper.offsetHeight}
-      }
-      const {paper,rect,tilt,fw,fh}=target,sx=fw/size.w,sy=fh/size.h,zoom=Math.max(sx,sy)
-      const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2
-      const animations=[],ease='cubic-bezier(.26,.1,.21,1)'
-      const play=(node,frames,duration,delay=0)=>{
-        animations.push(node.animate(frames,{duration,delay,easing:ease,fill:'both'}))
-      }
-      for(const {node,card,r,from,opacity,w,h} of states){
-        const main=node===photo
-        const dx=cx-r.left-r.width/2,dy=cy-r.top-r.height/2
-        const dest=new W.DOMMatrix().translateSelf(dx-w/2,dy-h/2)
-        if(main){
-          if(tilt!=='none')dest.multiplySelf(new W.DOMMatrix(tilt))
-          dest.scaleSelf(sx,sy)
-        }else dest.scaleSelf(.08)
-        // 两端用同类矩阵，防止浏览器把旋转中心的补偿位移提前合并。
-        const matrix=card?'matrix3d('+dest.toFloat64Array().join(',')+')':dest.toString()
-        const to='translate(0px,0px) '+matrix+' translateY(0px)'
-        play(node,[{transform:from,opacity},{opacity:main?opacity:opacity*.38,offset:.65},
-          {transform:to,opacity:main?1:0}],main?350:310)
-      }
-      if(img){
-        img.style.transformOrigin=sourceId?'center':'50% 25%'
-        play(img,[{transform:crop},{transform:'scale('+zoom/sx+','+zoom/sy+')'}],350)
-      }
-      play(list,[{opacity:0},{opacity:.04,offset:.23},{opacity:1}],339)
-      play(paper,{opacity:[0,1]},62,257)
-      play(album,{opacity:[1,0]},65,300)
-      function finish(){
-        if(stop!==finish)return
-        stop=null
-        W.removeEventListener('resize',finish)
-        for(const a of animations)a.cancel()
-        album.remove()
-      }
-      stop=finish
-      W.addEventListener('resize',finish)
-      return animations.at(-1).finished.then(finish,finish)
-    }
-    function enter(entry){
-      const sourceId=entry.dataset.id, fid=entry.dataset.fid
-      const el=pgEl(), paper=$(sourceId?'.pick':'.paper.front',entry)
-      const front=paper&&$('img',paper), from=front?.getBoundingClientRect()
-      const tilt=paper&&W.getComputedStyle(paper).transform
-      const fw=front?.offsetWidth,fh=front?.offsetHeight
-      const bd=$('.bd',el)
-      if(!bd.contains(entry)||inAlbum()||leaving?.close)return
-      savedTop=bd.scrollTop;current=sourceId||''
-      if(!pgMulti){
-        // 原列表留在原页面内，图片和插件控件不必再次挂载。相册单独占用滚动区。
-        const view=D.createElement('div'),r=bd.getBoundingClientRect(),base=el.getBoundingClientRect()
-        folderView={bd,view,sourceId,mode:pgMode,query:pgQ,sig:pgSig,stamp:avBust,order:pgDir(),style:bd.style.cssText}
-        if(fw&&fh)folderView.landing={fid:sourceId||fid,paper,rect:from,tilt,fw,fh,
-          left:base.left,top:base.top,width:base.width,height:base.height}
-        view.className='bd'
-        bd.before(view)
-        bd.inert=true;bd.classList.add('parked')
-        Object.assign(bd.style,{position:'absolute',willChange:'opacity',left:r.left-base.left+'px',top:r.top-base.top+'px',
-          width:r.width+'px',height:r.height+'px',opacity:'0',pointerEvents:'none'})
-        if(!sourceId)pgMode='f:'+fid
-        pgList()
-      }else pgGo('f:'+fid)
-      const target=$('.photo[aria-current=true]',el)
-      if(!target||!front?.naturalHeight||!fw||!fh||!motion(1))return
-      // 从点中的卡片或文件夹封面放大，始终只有一个可见的主图。
-      // 相册已有同源图片时保留原封面节点，避免退场再请求封面。
-      const main=target.firstElementChild
-      if(main)main.loading='eager'
-      else target.replaceChildren(front)
-      target.style.setProperty('--ratio',front.naturalWidth/front.naturalHeight)
-      const stage=target.parentElement,rect=stage.getBoundingClientRect(),to=target.getBoundingClientRect()
-      if(!to.width||!to.height)return
-      if(sourceId||pgK==='char')return unfoldRole(el,target,target.firstElementChild,from,tilt,fw,fh)
-      const opening=[],album=$('.album',el)
-      const play=(node,frames,options)=>opening.push(node.animate(frames,options))
-      const fade=(node,delay,duration)=>play(node,[{opacity:0},{opacity:1}],{delay,duration,fill:'backwards',easing:'ease-out'})
-      const center='translate(-50%,-50%)'
-      const duration=360
-      play(target,[
-        {left:(from.left+from.width/2-rect.left)+'px',top:(from.top+from.height/2-rect.top)+'px',
-          width:fw+'px',height:fh+'px',transform:center+(tilt==='none'?'':' '+tilt),transformOrigin:'center',borderRadius:'10px'},
-        {left:'50%',top:'50%',width:to.width+'px',height:to.height+'px',transform:center,transformOrigin:'center',borderRadius:W.getComputedStyle(target).borderRadius}
-      ],{duration,easing:'cubic-bezier(.24,.7,.28,1)'})
-      play(target.firstElementChild,[{objectFit:'cover',objectPosition:'50% 25%'},{objectFit:'cover',objectPosition:'50% 50%'}],{duration})
-      // 第一段只放大封面，第二段显露相邻卡，第三段再淡入文字、缩略条和操作区。
-      for(const card of $$('.photo',stage))if(card!==target&&card.style.opacity!=='0')fade(card,duration,125)
-      const restAt=duration+(stage.childElementCount>1?125:0)
-      for(const node of $$('.charHead .hl,.album .info,.album .fan,.album .foot',el))fade(node,restAt,165)
-      const finish=()=>{
-        for(const anim of opening)anim.cancel()
-        album.removeEventListener('pointerdown',finish,true)
-        album.removeEventListener('keydown',finish,true)
-        W.removeEventListener('resize',finish)
-      }
-      album.addEventListener('pointerdown',finish,true)
-      album.addEventListener('keydown',finish,true)
-      W.addEventListener('resize',finish)
-      opening[opening.length-1].onfinish=finish
-      stop=((detach)=>()=>{finish();detach?.()})(stop)
-    }
-    function go(m){
-      if(m==='fold'&&folderView)return restoreList()
-      if(pgMode==='all'||m==='all'){pgTF.clear();pgTO=pgTM=false;savedTop=0}
-      pgMode=m;pgQ='';pgMultiOff();pgList()
-      $('.bd',pgEl()).scrollTop=m==='fold'?savedTop:0
-    }
-    async function edit(id){
-      if(locked||leaving)return
-      const request=locked={}
-      editTop=$('.bd',pgEl()).scrollTop
-      try{await pgEdit(id,()=>locked===request)}catch(e){errs(e)}finally{if(locked===request)locked=false}
-    }
-    // 左上角只退一层。右上角关闭时按原路走完再退场，连点只接续同一次返回。
-    async function back(close=false){
-      if(leaving){
-        if(close){leaving.close=true;leaving.el.inert=true}
-        return
-      }
-      locked=false // 放弃尚未读完的卡片，避免异步资料在离开后又打开
-      const el=pgEl(),job=leaving={el,close}
-      const active=()=>leaving===job&&lyOn(el)&&el.isConnected
-      if(close)el.inert=true
-      try{
-        if(pgV===1){
-          const bd=$('.bd',el),changed=peSt?.dirty
-          if(!await peLeave()||!active()||pgV!==1||!bd.isConnected)return
-          const reuse=!changed&&PG[pgK].sig()===pgSig
-          await pgShow(0,reuse?null:pgList)
-          if(!active())return
-          bd.scrollTop=editTop
-          if(!job.close)return
-        }
-        if(pgMulti){
-          if(!job.close){pgMultiOff();pgList();return}
-        }else if(inAlbum())await foldRole()
-        else if(!job.close)go('fold')
-        if(job.close&&active())pgClose()
-      }finally{
-        if(leaving===job){el.inert=false;leaving=null}
-      }
-    }
-    // 两面用同一个侧边位置交接。返回时镜像延迟并反播同一组关键帧和曲线。
-    const edge=220,unfold=340
-    function turnFaces(origin,list,editor,r,dest,transform,reverse=false,full=null){
-      const x=r.left+r.width/2-dest.left-dest.width/2,y=r.top+r.height/2-dest.top-dest.height/2
-      const tr=transform==='none'?'':transform
-      const play=(node,frames,delay,duration,easing='linear')=>node.animate(frames,{
-        delay:reverse?edge+unfold-delay-duration:delay,duration,easing,
-        direction:reverse?'reverse':'normal',fill:reverse?'both':node===editor?'backwards':'forwards'
-      })
-      const front=play(origin,[{transform:tr||'none'},{transform:tr+' perspective(900px) rotateY(-90deg)'}],0,edge,'cubic-bezier(.4,0,.72,.58)')
-      const fade=play(list,[{opacity:1},{opacity:0}],edge-95,95)
-      const start='translate('+x+'px,'+y+'px) perspective(900px) rotateY(90deg) scale('+r.width/dest.width+','+r.height/dest.height+')'
-      const back=play(editor,[{transform:start,opacity:.55},full||{transform:'translate(0,0) perspective(900px) rotateY(0deg) scale(1,1)',opacity:1}],edge,unfold,'cubic-bezier(.26,.6,.32,1)')
-      return [front,fade,back]
-    }
-    function returnRole(el,box,go){
-      const editor=$('.pv[data-pv="1"]',box),list=$('.pv[data-pv="0"]',box)
-      // 刚翻到一半就返回时，只反播已走过的部分。
-      const elapsed=openingTurn?.animation.currentTime??(edge+unfold)
-      openingTurn?.finish()
-      const height=editor.offsetHeight,was=editor.getBoundingClientRect(),alpha=W.getComputedStyle(box).opacity
-      gridZoom?.cancel();gridZoom=null
-      go();header()
-      $('.bd',list).scrollTop=editTop
-      if(!motion(1)||!height||elapsed<=0)return
-      const origin=inAlbum()?$('.photo[aria-current=true]',list):$$('.row[data-id]',list).find(row=>row.dataset.id===previous)?.querySelector('.pick')
-      const r=origin?.getBoundingClientRect()
-      if(!r?.width||!r.height||!box.offsetWidth)return
-      // 让资料页留在原高度，卡面按恢复滚动后的实际位置对齐。
-      box.inert=true
-      box.style.setProperty('--edit-height',height+'px')
-      box.classList.add('returning')
-      editor.hidden=false
-      const dest=editor.getBoundingClientRect()
-      const dx=was.left+was.width/2-dest.left-dest.width/2,dy=was.top+was.height/2-dest.top-dest.height/2
-      const full=inAlbum()?null:{transform:'translate('+dx+'px,'+dy+'px) perspective(900px) rotateY(0deg) scale('+was.width/dest.width+','+was.height/dest.height+')',opacity:alpha}
-      const animations=turnFaces(origin,list,editor,r,dest,W.getComputedStyle(origin).transform,true,full)
-      if(elapsed<edge+unfold)for(const a of animations)a.currentTime=edge+unfold-elapsed
-      const detach=stop
-      function finish(){
-        if(stop!==interrupt)return
-        stop=detach
-        W.removeEventListener('resize',finish)
-        editor.hidden=true
-        box.classList.remove('returning')
-        box.style.removeProperty('--edit-height')
-        box.inert=false
-        for(const a of animations)a.cancel()
-      }
-      function interrupt(){finish();detach?.()}
-      stop=interrupt
-      W.addEventListener('resize',finish)
-      return animations[0].finished.then(finish,finish)
-    }
-    function show(i,go){
-      const el=pgEl(), box=$('.pvs',el)
-      if(!i&&previous!=null)return returnRole(el,box,go)
-      const origin=inAlbum()?$('.photo[aria-current=true]',el):$$('.row[data-id]',el).find(r=>r.dataset.id===previous)?.querySelector('.av')
-      const r=origin?.getBoundingClientRect()
-      const run=()=>{
-        if(!isAlbumList()||!box.isConnected||!lyOn(el))return
-        go();header()
-        if(!motion(1))return
-        const dest=box.getBoundingClientRect()
-        if(i && r?.width && dest.width){
-          const x=r.left+r.width/2-dest.left-dest.width/2,y=r.top+r.height/2-dest.top-dest.height/2
-          const start='perspective(1100px) translate('+x+'px,'+y+'px) rotateY('+(inAlbum()?88:0)+'deg) scale('+r.width/dest.width+','+r.height/dest.height+')'
-          const zoom=box.animate([{transform:start,opacity:.35},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.7,.3,1)'})
-          gridZoom=zoom
-        }else box.animate([{opacity:.35},{opacity:1}],{duration:200})
-      }
-      if(!i||!inAlbum()||!origin||!r.width||!motion(1))return run()
-      if(!box.isConnected||!lyOn(el))return
-      const list=origin.closest('.pv'),editor=$('.pv[data-pv="1"]',box)
-      const dest=box.getBoundingClientRect()
-      if(!list||!editor||!dest.width||!dest.height)return run()
-      const tr=W.getComputedStyle(origin).transform
-      // 两面先放在同一个位置。背面提前排版，翻到侧面时不再重绘表单或等待回调。
-      go()
-      box.classList.add('turning')
-      box.inert=true
-      list.hidden=false
-      const animations=turnFaces(origin,list,editor,r,dest,tr)
-      const back=animations.at(-1)
-      const detach=stop
-      function finish(){
-        if(stop!==interrupt)return
-        openingTurn=null
-        stop=detach
-        list.hidden=true
-        box.inert=false
-        box.classList.remove('turning')
-        for(const anim of animations)anim.cancel()
-        if(pgV===1&&box.isConnected&&isAlbumList())header()
-      }
-      function interrupt(){finish();detach?.()}
-      stop=interrupt
-      openingTurn={animation:back,finish}
-      back.onfinish=back.oncancel=finish
-    }
-    const mod=(v,n)=>(v%n+n)%n;
-    const rel=(v,n)=>n<3?v:mod(v+n/2,n)-n/2;
-    function album(main,arr){
-      const $=s=>main.querySelector(s), $$=s=>Array.from(main.querySelectorAll(s));
-      const n=arr.length;let slide=0;
-
-      if(!arr.some(p=>p.id===current))current=arr[0]?.id||0;
-
-      if(!n){
-        const msg=folderView?.sourceId ? (pgQ.trim()||pgTF.size?'没有符合的结果':'无') : '这个分类还是空的'
-        main.insertAdjacentHTML('beforeend','<div class="empty grow">'+msg+'</div>')
-        return
-      }
-      const cards=cls=>arr.map((p,i)=>'<button class="'+cls+'" data-idx="'+i+'" aria-label="'+(cls==='photo'?'查看或编辑':'切换到')+esc([p.name,p.sub].filter(Boolean).join(' · '))+'">'+(cls==='photo'?'':pic(p,cls))+'</button>').join('');
-      const controls='<div class="btns"><button type="button" data-pa="multi">编辑</button><button type="button" class="pri" data-pa="chat">'+(pgK==='user'?'使用此身份':'进入聊天')+'</button></div>'
-      main.insertAdjacentHTML('beforeend','<div class="album"><div class="stage">'+cards('photo')+'</div><div class="info" aria-live="polite"><h2></h2><p class="sub"></p></div><div class="fan" aria-label="'+(pgK==='user'?'用户':'角色')+'缩略图">'+cards('thumb')+'</div><div class="foot line between">'+controls+'</div></div>');
-      const panel=$('.album');
-      const stage=$('.stage'),fan=$('.fan');
-      // 只读取原图比例。图片加载、换卡和旋转屏幕时，卡片与间距都按可用空间计算。
-      const photos=$$('.photo'),thumbs=$$('.thumb');
-      const fitPhoto=img=>{
-        const el=img.parentElement;
-        if(!img.naturalHeight||!el?.classList.contains('photo'))return;
-        const ratio=img.naturalWidth/img.naturalHeight;
-        el.style.setProperty('--ratio',ratio);
-        if(el.getAttribute('aria-current')==='true')stage.style.setProperty('--focus-ratio',ratio);
-      };
-      stage.addEventListener('load',e=>fitPhoto(e.target),true);
-      slide=arr.findIndex(p=>p.id===current);fitStrip();paint(slide,false);updateInfo();
-      stage.onpointerdown=e=>{
-        if(locked||e.button!==0||!e.isPrimary)return;
-        const start=slide,x=e.clientX,y=e.clientY,hit=e.target.closest('[data-idx]'),t=W.performance.now();
-        let drag=false,lastX=x,delta=0;
-        const step=photos[start].offsetWidth+24;
-        stage.setPointerCapture(e.pointerId);
-        stage.onpointermove=ev=>{
-          if(ev.pointerId!==e.pointerId)return;
-          const dx=ev.clientX-x;if(Math.abs(dx)>6)drag=true;if(!drag||n===1)return;
-          delta=-dx/step;lastX=ev.clientX;
-          let pos=start+delta;
-          if(n===2)pos=Math.min(1.14,Math.max(-.14,pos));
-          paint(pos,false);
-        };
-        stage.onpointerup=stage.onpointercancel=ev=>{
-          if(ev.pointerId!==e.pointerId)return;
-          stage.onpointermove=stage.onpointerup=stage.onpointercancel=null;
-          if(ev.type==='pointercancel'||Math.abs(ev.clientY-y)>Math.abs(ev.clientX-x)+14){choose(start);return}
-          if(drag){
-            const quick=W.performance.now()-t<300&&Math.abs(lastX-x)>16;
-            choose(start+(Math.abs(delta)>.22||quick?Math.sign(delta)*Math.max(1,Math.round(Math.abs(delta))):0))
-          }else if(hit){const i=+hit.dataset.idx;if(i===slide)edit(current);else choose(i)}
-          };
-        };
-        stage.onclick=e=>{const b=e.target.closest('[data-idx]');if(b&&e.detail===0&&!locked){const i=+b.dataset.idx;if(i===slide)edit(current);else choose(i)}};
-        fan.onclick=e=>{const b=e.target.closest('.thumb');if(b&&e.detail===0&&!locked)choose(+b.dataset.idx)};
-        fan.onpointerdown=e=>{
-          if(locked||!e.isPrimary||e.button!==0)return;
-          const rect=fan.getBoundingClientRect();
-          const selectAt=clientX=>{
-            const x=Math.min(rect.right-11,Math.max(rect.left+11,clientX));
-            const hit=D.elementFromPoint(x,rect.top+rect.height/2)?.closest('.thumb');
-            if(hit&&fan.contains(hit)&&slide!==+hit.dataset.idx)choose(+hit.dataset.idx)
-          };
-          fan.setPointerCapture(e.pointerId);
-          selectAt(e.clientX);
-          fan.onpointermove=ev=>{if(ev.pointerId===e.pointerId)selectAt(ev.clientX)};
-          fan.onpointerup=fan.onpointercancel=fan.onlostpointercapture=ev=>{
-            if(ev.pointerId!==e.pointerId)return;
-            if(ev.type==='pointerup')selectAt(ev.clientX);
-            fan.onpointermove=fan.onpointerup=fan.onpointercancel=fan.onlostpointercapture=null;
-          };
-        };
-        let until=0;
-        panel.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)<Math.max(8,Math.abs(e.deltaY)))return;e.preventDefault();if(!locked&&W.performance.now()>until){choose(slide+Math.sign(e.deltaX));until=W.performance.now()+360}},{passive:false});
-        const observer=new W.ResizeObserver(()=>{if(panel.isConnected&&panel.offsetWidth){fitStrip();paint(slide,false)}});observer.observe(panel);stop=()=>observer.disconnect();
-        function updateInfo(){
-          const p=arr[slide];if(!p)return;
-          current=p.id;
-          $('.info h2').textContent=p.name;$('.info p').textContent=[p.sub,...p.tags].filter(Boolean).join('  ·  ');
-        }
-        function choose(i){
-          if(!n||!panel.isConnected)return;
-          slide=n>2?mod(i,n):Math.max(0,Math.min(n-1,i));paint(slide,true);updateInfo();
-        }
-
-        function paint(pos,smooth){
-          const activeIndex=mod(Math.round(pos),n);
-          stage.style.setProperty('--focus-ratio',photos[activeIndex].style.getPropertyValue('--ratio')||.666667);
-          for(let i=0;i<n;i++){
-            const el=photos[i],d=rel(i-pos,n),ad=Math.abs(d),visible=ad<1.68;
-            if(visible && !el.firstElementChild)el.innerHTML=pic(arr[i]);
-            if(!visible && ad>3 && el.firstElementChild)el.replaceChildren();
-            const jump=Math.abs(Number(el.dataset.d)-d)>Math.max(1.5,n/2);
-            el.style.transition=smooth&&!jump?'transform '+motion(430)+'ms cubic-bezier(.2,.78,.23,1.05),opacity '+motion(210)+'ms':'none';
-            el.dataset.d=d;
-            const x='calc('+d+' * (min(41cqw, 47.5cqh * var(--focus-ratio)) + 47% + clamp(13px,4.5cqw,26px)))',y=-Math.min(ad,1)*1.4;
-            const tilt=Math.sign(d)*Math.min(11,ad*5.8),scale=1-Math.min(ad,1)*.095;
-            el.style.transform='translate(-50%,-50%) translate3d('+x+','+y+'%,0) perspective(850px) rotateY('+(d*6)+'deg) rotateZ('+tilt+'deg) scale('+scale+')';
-            el.style.zIndex=10-Math.round(ad*2);el.style.opacity=visible?Math.max(0,1-Math.max(0,ad-1)*1.65):0;
-            el.style.pointerEvents=visible?'auto':'none';el.tabIndex=visible?0:-1;el.setAttribute('aria-current',String(i===activeIndex));
-            thumbs[i].style.zIndex=n-Math.abs(i-activeIndex);
-            thumbs[i].setAttribute('aria-current',String(i===activeIndex));
-          }
-        }
-        function fitStrip(){
-          const fan=$('.fan'),thumb=fan?.firstElementChild;
-          if(!thumb)return;
-          const n=fan.childElementCount;
-          fan.classList.remove('folded');
-          if(n<2||!fan.clientWidth||fan.scrollWidth<=fan.clientWidth)return;
-          fan.classList.add('folded');
-          const style=W.getComputedStyle(fan);
-          const space=fan.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
-          const width=parseFloat(W.getComputedStyle(thumb).width);
-          const step=(space-width)/(n-1);
-          fan.style.setProperty('--overlap',(step-width)+'px')
-        }
-      }
-    return {reset,dispose,draw,bar,enter,go,back,show,edit,select:id=>{previous=id},current:()=>current}
-  })()
 
   function whoPage(o) {
     // 标签：添加时名字重复不加
@@ -6061,19 +5094,11 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
           <button type="button" class="ab" data-ra="edit" title="编辑"><i class="fa-solid fa-pencil"></i></button></div></div>`
     }
     return {
-      items: o.items, title: o.title, menu: o.menu || '', cur: o.cur, grid: o.grid, fold: true,
-      sig: () => {
-        // 身份描述也参与搜索。只记录是否命中，避免返回时复用已过期的用户列表。
-        const query = pgK === 'user' && pgQ.trim().toLowerCase()
-        return o.items().map(x => {
-          const key = [x.id, x.name, x.sub || '', x.pin ? 1 : 0, x.tags.join(','), sqImg(pgK, x.id)].join(':')
-          return query ? key + ':' + Number(x.find.toLowerCase().includes(query)) : key
-        }).join('|') + '#' + JSON.stringify(fdOf(pgK))
-      },
+      title: o.title, menu: o.menu || '', cur: o.cur, grid: o.grid, fold: true,
+      sig: () => o.items().map(x => [x.id, x.name, x.sub || '', x.pin ? 1 : 0, x.tags.join(','), sqImg(pgK, x.id)].join(':')).join('|') + '#' + JSON.stringify(fdOf(pgK)),
       // 带 del 类的按钮只在多选时显示（见 2.9）
       bar: () => {
         const q = `<input type="search" class="fi" placeholder="${esc(o.ph)}" value="${esc(pgQ)}">`
-        if (isAlbumList()) return charUi.bar(q,o.addT)
         const multi = `<button type="button" class="ib${pgMulti ? ' on' : ''}" data-pa="multi" title="多选"><i class="fa-solid fa-list-check"></i></button>
           <button type="button" class="ib del bad" data-pa="mdel" title="删除选中的"><i class="fa-solid fa-trash-can"></i></button>`
         if (pgMode === 'fold') return q + `<button type="button" class="ib" data-pa="all" title="展开全部"><i class="fa-solid fa-expand"></i></button>${multi}
@@ -6092,7 +5117,7 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
         const all = o.allTags(), n = pgTF.size
         const chips = all.map(t => `<button type="button" class="tg${pgTF.has(t) ? ' on' : ''}" data-tf="${esc(t)}"><span class="t">${esc(t)}</span>${pgTM ? `<span class="x" data-tx="${esc(t)}" title="删除这个标签"><i class="fa-solid fa-xmark"></i></span>` : ''}</button>`).join('')
           || '<span class="empty" style="padding:0">还没有标签，点右边的标签图标添加</span>'
-        const tip = !pgMulti || isAlbumList() ? '' : `<div class="note">${pgMode.startsWith('f:')
+        const tip = !pgMulti ? '' : `<div class="note">${pgMode.startsWith('f:')
           ? '多选中：勾选卡片后，点右上角的垃圾桶删除，或点文件夹减号移出这个分类'
           : pgMode === 'fold'
             ? '多选中：勾选未分类的卡片后，点右上角的垃圾桶删除，或点文件夹加号放进分类（可以新建分类）'
@@ -6133,7 +5158,7 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
       // 按下：分类长按出菜单；卡片长按弹出图标（未分类的接着拖动）；电脑上按住未分类的卡片直接拖
       down(e) {
         wpPT = e.pointerType || ''
-        const fdEl = e.target.closest && e.target.closest('.bd :is(.fd,.charView .folder)[data-fid]')
+        const fdEl = e.target.closest && e.target.closest('.bd .fd[data-fid]')
         if (fdEl) {
           if (wpPT !== 'mouse') {
             if (fdLp) clearTimeout(fdLp.t)
@@ -6146,7 +5171,7 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
         const dr = row.dataset.drag === '1', x = e.clientX, y = e.clientY
         if (wpPT === 'mouse') { if (dr && e.button === 0) wpHold = { row, x, y, mouse: true }; return }
         wpStop()
-        wpLp = { x, y, t: setTimeout(() => { wpLp = null; if (isAlbumList()) wpNo = Date.now(); else wpOpen(row); if (dr) wpHold = { row, x, y } }, WP_LP) }
+        wpLp = { x, y, t: setTimeout(() => { wpLp = null; wpOpen(row); if (dr) wpHold = { row, x, y } }, WP_LP) }
       },
       ptr(e) {
         if (wpDrag) {
@@ -6170,11 +5195,11 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
       tmove(e) { if (wpDrag || (wpHold && !wpHold.mouse)) e.preventDefault() },
       // 右键：电脑上弹出图标或分类菜单；手机长按时系统也会发出右键，这里只拦住系统菜单，由长按处理
       ctx(e) {
-        const fdEl = e.target.closest && e.target.closest('.bd :is(.fd,.charView .folder)[data-fid]')
+        const fdEl = e.target.closest && e.target.closest('.bd .fd[data-fid]')
         if (fdEl) { e.preventDefault(); if (wpPT === 'touch' || wpPT === 'pen') return; return void fdMenu(fdEl.dataset.fid) }
         const row = wpRow(e.target); if (!row || !wpGrid()) return
         e.preventDefault()
-        if (isAlbumList() || wpPT === 'touch' || wpPT === 'pen') return
+        if (wpPT === 'touch' || wpPT === 'pen') return
         wpOpen(row)
       },
       input(t, e) { if (t.matches('[data-ptn]') && e.type === 'change') tgAdd(t) },
@@ -6187,8 +5212,6 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
         const a = t.closest('[data-pa]')
         if (a) {
           const k = a.dataset.pa
-          if (isAlbumList() && k === 'back') return charUi.back()
-          if (isAlbumList() && k === 'chat' && charUi.current()) return o.use(charUi.current())
           if (k === 'all') return pgGo('all')
           if (k === 'home') return pgGo('fold')
           if (k === 'nf') {
@@ -6225,16 +5248,11 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
         if (tx0) { const n = tx0.dataset.tx; if (await o.tagDel(n)) { pgTF.delete(n); pgTagbar(); pgList() } return }
         const tf = t.closest('[data-tf]')
         if (tf) { const n = tf.dataset.tf; if (pgTF.has(n)) pgTF.delete(n); else pgTF.add(n); pgTagbar(); return pgList() }
-        if (isAlbumList()) {
-          const folder = t.closest('.folder[data-fid]')
-          if (folder) return t.closest('.folderDots') ? fdMenu(folder.dataset.fid) : charUi.enter(folder)
-        }
         const fd = t.closest('.fd[data-fid]'); if (fd) return pgGo('f:' + fd.dataset.fid)
         const row = t.closest('.row[data-id]'); if (!row) return
         const id = row.dataset.id, ra = t.closest('[data-ra]')
         if (ra) {
           const k = ra.dataset.ra
-          if (pgK === 'user' && k === 'use' && pgMulti) return o.use(id)
           wpShut()
           if (k === 'exp') return o.exp && o.exp(id)
           if (k === 'edit') return peOpen(pgK, id)
@@ -6245,14 +5263,12 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
           return
         }
         if (!t.closest('[data-pick]')) return
-        // 整理时只勾选。平时角色卡和用户卡都从当前列表进入相册。
+        // 多选时点一行只勾选；平时点一行切换到它，然后收起页面
         if (pgMulti) {
           if (pgSel.has(id)) pgSel.delete(id); else pgSel.add(id)
           const ck = $('.ck', row); if (ck) ck.classList.toggle('on', pgSel.has(id))
-          if (isAlbumList()) $('.pick',row)?.setAttribute('aria-pressed',String(pgSel.has(id)))
           return
         }
-        if (isAlbumList()) return charUi.enter(row)
         return o.use(id)
       },
     }
@@ -6564,8 +5580,7 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
     wpHold = null; if (wpDrag) dgEnd(false)
     const g = D.getElementById('tsp-ghost'); if (g) g.remove()
     if (peSt) { revoke(peSt.avUrl); revoke(peSt.sqUrl) }
-    charUi.dispose(true)
-
+    peSt = null; pgK = ''; pgTF.clear()
   }
 
   // ---------- 17.9 其他插件加的按钮：角色、用户、预设、世界书页面里，放在搜索栏右边，没有框 ----------
@@ -7064,16 +6079,11 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   // 刷新酒馆自带的用户列表
   async function psRefresh() { try { const m = await stMod('personas.js'); if (typeof m.getUserAvatars === 'function') await m.getUserAvatars(true) } catch (e) {} }
   // 切换用户：先用酒馆自己的函数，不行再点酒馆用户列表里的头像
-  async function psUse(av,valid) {
-    try {
-      const m = await stMod('personas.js')
-      if (valid && !valid()) return false
-      if (typeof m.setUserAvatar === 'function') { await m.setUserAvatar(av); return true }
-    } catch (e) {}
-    if (valid && !valid()) return false
+  async function psUse(av) {
+    try { const m = await stMod('personas.js'); if (typeof m.setUserAvatar === 'function') { await m.setUserAvatar(av); return true } } catch (e) {}
     const el = $(`#user_avatar_block .avatar-container[imgfile="${W.CSS.escape(av)}"]`)
     if (el) { el.click(); return true }
-    if (!valid) toast('没能切换用户，请在酒馆的用户设定里切换', 'warning')
+    toast('没能切换用户，请在酒馆的用户设定里切换', 'warning')
     return false
   }
   // 上传头像：file 是文件名，同名会覆盖
@@ -7775,41 +6785,10 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
     el.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('.fi.ren')) renOk(e.target) })
     el.addEventListener('pointerdown', e => { const p = TK[tkCur]; if (p && p.down) p.down(e) })
   })
-  // TauriTavern 会把关闭的用户设置主体移出文档。先让原生抽屉恢复控件。
-  let settingsDrawer = null
-  function mountUserSettings(nat) {
-    const host = $('#user-settings-block')
-    if (!host) return
-    const comments = D.createTreeWalker(host, W.NodeFilter.SHOW_COMMENT)
-    let anchor
-    while ((anchor = comments.nextNode()) && anchor.data !== 'tt:panel-park:user-settings-block') {}
-    const content = '#user-settings-block-content'
-    if (anchor && !$(content, host) && !host.classList.contains('openDrawer')) {
-      const toggle = host.closest('.drawer')?.querySelector('.drawer-toggle')
-      if (toggle) {
-        settingsDrawer = { host, toggle }
-        toggle.click()
-      }
-    }
-    // 让 TT 保留对原容器的管理。即使抽屉因点外部而回收，实际控件仍留在设置页。
-    const parked = anchor && $(content, host)
-    function mountControls(parent) {
-      for (const ch of [...parent.children]) {
-        if (parked && ch.contains(parked)) mountControls(ch)
-        else take(ch, nat, 'tsk')
-      }
-    }
-    mountControls(host)
-  }
   // 搬进来的酒馆内容原样搬回去；格式页简化时加的隐藏标记去掉
   function tkLeave() {
     clearInterval(tkWT)
     giveBack('tsk')
-    if (settingsDrawer) {
-      const { host, toggle } = settingsDrawer
-      settingsDrawer = null
-      if (host.classList.contains('openDrawer') && !host.classList.contains('pinnedOpen')) toggle.click()
-    }
     $$('.tsk-lh').forEach(x => x.classList.remove('tsk-lh'))
   }
   // 先把页面推出来，再画内容：内容出错时页面照样打开，并提示出错的原因
@@ -8065,7 +7044,8 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
       // 新布局：字体、美化、方案；酒馆原来的布局：用户设置的全部内容
       $('.bd', el).innerHTML = `<div class="split tsk-lonly">${fntHtml()}<div class="div"></div>${secHtml('th', '美化', MENU_TH)}<div class="div"></div>${secHtml('sc', '方案', MENU_SC)}
         <input type="file" accept=".json,application/json" data-scf hidden></div><div class="nat tsk-full" data-nat></div>`
-      mountUserSettings($('[data-nat]', el))
+      const us = $('#user-settings-block'), nat = $('[data-nat]', el)
+      if (us) [...us.children].forEach(ch => take(ch, nat, 'tsk'))
       fntPaint(); secBar('th'); secBar('sc'); secList('th'); secList('sc')
       stVer().then(v => { const s = $('.hd .hr', el); if (s && tkCur === 'theme') s.textContent = v ? 'SillyTavern ' + v : '' })
       await thLoad(); secList('th')
@@ -9564,7 +8544,7 @@ html.ts-on body #tsp.charView.grid .av{border-radius:13px!important}
   // ---------- 28.2 读取和操作（用扩展内置接口） ----------
   const hasTHb = () => { const t = TH(); return !!(t && ['getWorldbookNames', 'getGlobalWorldbookNames', 'rebindGlobalWorldbooks', 'getWorldbook', 'replaceWorldbook', 'createWorldbook', 'deleteWorldbook'].every(k => typeof t[k] === 'function')) }
   const wbGlob = () => { try { return (TH().getGlobalWorldbookNames() || []).slice() } catch (e) { return [] } }
-  async function wbSetGlob(list,valid) { await TH().rebindGlobalWorldbooks(list,valid); if (!valid || valid()) later() }
+  async function wbSetGlob(list) { await TH().rebindGlobalWorldbooks(list); later() }
   async function wbRefresh() { try { const c = ctx(); if (c && typeof c.updateWorldInfoList === 'function') await c.updateWorldInfoList() } catch (e) {} }
   function wbUnique(n) { const all = new Set(wbNames()); let x = n + ' 副本', i = 2; while (all.has(x)) x = `${n} 副本 ${i++}`; return x }
   // 原样读出酒馆存的世界书文件（导出、复制、重命名用，内容一个字段都不丢）
@@ -10053,7 +9033,7 @@ html.tsm-on #chat :is(.mes:has(.welcomePanel),.welcomePanel){display:none!import
 html.ts-on body #tsm-home .hqr{flex:none;display:flex;align-items:center;gap:6px;min-width:0}
 html.ts-on body #tsm-home .hqr .hq{flex:1 1 auto;width:auto;min-width:0}
 #tsm-home .hsort{flex:none;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;color:var(--notes-text-secondary)}
-#tsm-home .hsort:active{color:var(--ts-accent)}
+#tsm-home .hsort:active{background:var(--ts-accent-soft)}
 /* 排序图标：一上一下两个箭头，亮的那个是现在的方向（↓ 新的在前，↑ 旧的在前） */
 :is(.tsw,#tsm-home) .sa{display:inline-flex;align-items:center;gap:1px}
 :is(.tsw,#tsm-home) .sa i{font-size:11px;opacity:.35;transition:opacity .2s,color .2s}
@@ -10169,30 +9149,20 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     const sub = more.map((o, i) => ({ k: 'x' + i, name: o.n, ico: btnIco(o.el) }))
       .concat([{ k: 'up', name: '上移', ico: '<i class="fa-solid fa-arrow-up"></i>' }, { k: 'down', name: '下移', ico: '<i class="fa-solid fa-arrow-down"></i>' }])
     const it = o => `<div class="it${o.bad ? ' bad' : ''}" data-mk="${o.k}" title="${esc(o.name)}">${o.ico}<span>${esc(o.name)}</span></div>`
+    const cols = Math.min(MENU_COLS, main.length)
     menu.innerHTML = `<div class="g">${main.map(it).join('')}</div><div class="g mr">${sub.map(it).join('')}</div>`
-    menuSt = { m, id, ext, more, x, y, cols: Math.min(MENU_COLS, main.length) }
+    $$('.g', menu).forEach(g => { g.style.gridTemplateColumns = `repeat(${cols},${MENU_W}px)` })
+    menuSt = { m, id, ext, more, x, y }
     menu.classList.add('on')
-    menu.scrollTop = 0
     menuPlace()
   }
   // 位置：在手指上方居中；上面放不下就放到手指下面；不超出屏幕
   function menuPlace() {
-    const st = menuSt; if (!st || !menu) return
-    const vv = W.visualViewport, cs = W.getComputedStyle(menu)
-    const safe = edge => 8 + (parseFloat(cs.getPropertyValue('--safe-' + edge)) || 0)
-    const x = vv?.offsetLeft || 0, y = vv?.offsetTop || 0
-    const left = x + safe('l'), right = x + (vv?.width || W.innerWidth) - safe('r')
-    const top = y + safe('t'), bottom = y + (vv?.height || W.innerHeight) - safe('b')
-    const available = Math.max(1, Math.floor(right - left))
-    const cols = Math.max(1, Math.min(st.cols, Math.floor((available - 12) / (MENU_W + 2))))
-    menu.style.width = Math.min(available, cols * (MENU_W + 2) + 12) + 'px'
-    menu.style.maxHeight = Math.max(1, Math.floor(bottom - top)) + 'px'
-    for (const g of $$('.g', menu)) g.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))'
-    const w = menu.offsetWidth, h = menu.offsetHeight
-    const above = st.y - h - 14, below = st.y + 18
-    const preferred = above >= top || (below + h > bottom && st.y - top > bottom - st.y) ? above : below
-    menu.style.left = Math.max(left, Math.min(st.x - w / 2, right - w)) + 'px'
-    menu.style.top = Math.max(top, Math.min(preferred, bottom - h)) + 'px'
+    const st = menuSt; if (!st) return
+    const w = menu.offsetWidth, h = menu.offsetHeight, vw = W.innerWidth, vh = W.innerHeight
+    let top = st.y - h - 14
+    if (top < 50) top = Math.min(st.y + 18, vh - h - 8)
+    menu.style.left = Math.min(Math.max(8, st.x - w / 2), vw - w - 8) + 'px'; menu.style.top = Math.max(8, top) + 'px'
   }
   function menuClose() { if (menu) menu.classList.remove('on', 'mo'); menuSt = null }
 
@@ -10405,11 +9375,9 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
   // 打开展开栏时，输入框上面的输入助手折叠起来（见 2.19）
   function padOpen(v) {
     if (!pad || !plus) return
-    if (v && S().toolbar === false) return
     pad.classList.toggle('on', v); plus.classList.toggle('on', v)
     root.classList.toggle('tsm-padon', v)
     if (v) { padEdit = false; padPg = 0; padPaint() }
-    layoutLater()
   }
   function padSaveOrd(keys) { P5().padOrd = keys; save() }
   function padClick(e) {
@@ -10519,11 +9487,7 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
   // 点输入框、输入框获得焦点、手机上点输入区任何地方：显示；点加号、点输入区外面：收起
   // 点快捷标签本身、输入助手弹出的菜单：不收起
   const QR_KEEP = '#form_sheld, #qr--bar, [id*="input_helper"], [id*="input-helper"], [class*="input-helper"], [class*="input_helper"], [class*="qr--"]'
-  function qrOn(v) {
-    if (root.classList.contains('tsm-qr') === !!v) return
-    root.classList.toggle('tsm-qr', !!v)
-    if (live) layoutLater()
-  }
+  const qrOn = v => root.classList.toggle('tsm-qr', !!v)
   function taMount() {
     const soon = () => W.requestAnimationFrame(() => taAll())
     fOn(D, 'input', e => taFit(e.target), true)
@@ -10575,11 +9539,10 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
 
   // ==================== 31. 聊天：首页（最近聊天、搜索、历史聊天），以及聊天部分的装载和卸下 ====================
   // ---------- 31.1 读取聊天：只列出聊过天的；从首页删掉的不显示，之后有了新消息再出现 ----------
-  const HM_LOADING = '<div class="hld"><i class="fa-solid fa-spinner fa-spin"></i>读取中…</div>'
+  // hmRows 是 null 时还没读过，首页显示「读取中」；读过以后再回到首页，先显示上次的列表，读完再更新
   // 先用酒馆的「最近聊天」接口马上显示（有的版本只返回几条），再把每个角色的全部聊天读出来补齐
   let home = null, hmRows = null, hmT = 0, hmTok = 0, hmMo = null, hmQ = ''
-  let hmWho = '', hmUndo = null, hmSkip = 0, hmScroll = 0, hmRailScroll = 0
-  const hmFold = new Set()
+  const RECENT_N = 3   // 最近聊天显示几个
   // 历史聊天的排序：-1 新的在前（默认），1 旧的在前
   const hmDir = () => P5().hsort === 1 ? 1 : -1
   // 时间：今天显示时分，今年显示月日，更早显示年月日
@@ -10603,10 +9566,10 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     }
     return [...m.values()]
   }
-  async function hmRecent(max = 1000) {
+  async function hmRecent() {
     const out = []
     try {
-      const r = await post('/api/chats/recent', { max })
+      const r = await post('/api/chats/recent', { max: 1000 })
       let j = await r.json(); if (!Array.isArray(j)) j = Object.values(j || {})
       for (const x of j) {
         if (!x || !x.file_name || !(x.avatar || x.group)) continue
@@ -10618,27 +9581,26 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     return out
   }
   // 每个角色的全部聊天：一次读 6 个角色；群聊按群里记的聊天列表补上
-  async function hmScan(only) {
-    const c = ctx() || {}, list = (c.characters || []).filter(ch => ch?.avatar && (!only || only.has('c:'+ch.avatar))), out = []
+  async function hmScan() {
+    const c = ctx() || {}, list = (c.characters || []).filter(ch => ch && ch.avatar), out = []
     let i = 0
     const work = async () => {
       while (i < list.length) {
         const ch = list[i++]
         try {
           const r = await post('/api/characters/chats', { avatar_url: ch.avatar })
-          if (only && !r.ok) throw new Error('读取失败')
           let j = await r.json(); if (!Array.isArray(j)) j = Object.values(j || {})
           for (const x of j) {
             if (!x || !x.file_name) continue
             const f = hmJl(String(x.file_name))
             out.push({ key: 'c:' + ch.avatar + '|' + f, who: 'c:' + ch.avatar, group: '', avatar: ch.avatar, file: f, t: tsTime(x.last_mes), mes: plain(x.mes) })
           }
-        } catch (e) { only?.delete('c:'+ch.avatar) }
+        } catch (e) {}
       }
     }
     await Promise.all(Array.from({ length: Math.min(6, list.length) }, work))
     for (const g of (c.groups || [])) {
-      if (!g || !g.id || (only && !only.has('g:'+g.id))) continue
+      if (!g || !g.id) continue
       const id = String(g.id)
       for (const cid of (Array.isArray(g.chats) ? g.chats : [])) {
         const f = hmJl(String(cid))
@@ -10656,534 +9618,98 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     hmRows = all; hmPaint()
   }
 
-  // ---------- 31.2 按角色筛选，保留每份聊天的文件键 ----------
+  // ---------- 31.2 画出来：最近聊天是最近 3 个聊天对象的大图；下面的面板里是搜索框、排序按钮和全部聊天，置顶的排在最前，其余按时间排 ----------
   function hmInfo(r) {
     const c = ctx()
     if (r.group) { const g = (c.groups || []).find(x => String(x.id) === r.group); return { name: g ? g.name : '群聊', av: '', big: '' } }
-    const ch = chOf(r.avatar), small = '/thumbnail?type=avatar&file=' + encodeURIComponent(r.avatar)
+    const ch = chOf(r.avatar), small = sqImg('char', r.avatar) || ('/thumbnail?type=avatar&file=' + encodeURIComponent(r.avatar))
     return { name: ch ? ch.name : r.avatar, av: small, big: bigChar(r.avatar) }
   }
   // 删掉之后没有新消息的不显示
   const hmVisible = r => { const h = hmHid()[r.key]; return !h || r.t > h }
-  const HM_FADE = 220
-  // 保留已显示的底图，直到最新选择的图片就绪。相邻两次切换最多同时显示两张图。
-  async function hmArt(art, person, animate) {
-    const src = person?.big || ''
-    if (art.dataset.src === src) return
-    art.dataset.src = src
-    art._loading?.removeAttribute('src')
-    const token = art._token = {}
-    let img = art._loading = src ? new W.Image() : null
-    if (img) {
-      img.alt = ''
-      for (const url of [bust(src), person.av]) {
-        if (!url) continue
-        img.src = url
-        try { await img.decode() } catch {}
-        if (art._token !== token) return
-        if (img.naturalWidth) break
-      }
-      if (!img.naturalWidth) img = null
-      art._loading = null
-    }
-    if (art._fade) {
-      // 加快收尾，不叠加新图层。等待期间的旧请求不能覆盖最后选中的角色。
-      art._fade.playbackRate = 4
-      await art._fade.finished.catch(() => {})
-      if (art._token !== token) return
-    }
-    const old = art.firstElementChild
-    if (img) art.appendChild(img)
-    if (animate && (img || old) && art.isConnected) {
-      const fade = art._fade = (img || old).animate(
-        { opacity: img ? [0,1] : [1,0] }, { duration: HM_FADE, easing: 'ease-in-out', fill: 'both' })
-      await fade.finished.catch(() => {})
-      if (art._fade !== fade) return
-      art._fade = null
-      fade.cancel()
-    }
-    old?.remove()
-  }
-
-  // 淡出时只更新待显示的内容，不重复启动淡出，也不让旧记录接收点击。
-  function hmHistory(panel, html, top, animate) {
-    const paint = () => { panel.innerHTML = html; panel.scrollTop = top; panel.inert = false }
-    if (animate && panel._swap) { panel._swap = paint; return }
-    const opacity = animate && panel._fade ? Number(W.getComputedStyle(panel).opacity) : 1
-    panel._fade?.cancel()
-    panel._fade = panel._swap = null
-    if (!animate) return paint()
-    panel.inert = true
-    panel._swap = paint
-    const out = panel._fade = panel.animate({opacity:[opacity,0]}, {duration:90 * opacity, easing:'ease-in', fill:'forwards'})
-    out.onfinish = () => {
-      if (panel._fade !== out) return
-      panel._swap()
-      panel._swap = null
-      out.cancel()
-      const enter = panel._fade = panel.animate({opacity:[0,1]}, {duration:HM_FADE - 90, easing:'ease-out'})
-      enter.onfinish = () => { if (panel._fade === enter) panel._fade = null }
-    }
-  }
-
-  // 头像只筛选；同一角色的不同聊天用原文件键区分。
-  function hmPaint(reset = false, switching = false) {
+  function hmPaint() {
     if (!home) return
-    const rail = $('[data-hr]', home), panel = $('[data-hl]', home), so = $('[data-hsort]', home)
-    const dir = hmDir(), pin = P5().pin
-    so.innerHTML = sortIco(dir < 0)
-    so.title = dir < 0 ? '现在新的在前，点一下换成旧的在前' : '现在旧的在前，点一下换成新的在前'
-    if (!hmRows) { panel.innerHTML = HM_LOADING; return }
-    const top = reset ? 0 : panel.scrollTop, left = rail.scrollTop
-    const people = new Map(), rows = hmRows.filter(hmVisible).slice().sort((a,b) => b.t - a.t)
-    for (const r of rows) if (!people.has(r.who)) people.set(r.who, hmInfo(r))
-    if (!people.has(hmWho)) hmWho = ''
-    const animate = switching && !reduce()
-    hmArt($('.art', home), people.get(hmWho), animate)
-    const portrait = p => '<span class="portrait">' + (p.av ? '<img loading="lazy" draggable="false" alt="" src="' + esc(p.av) + '">' : '<i class="fa-solid fa-users"></i>') + '</span>'
-    $('[data-all]', home).setAttribute('aria-current', String(!hmWho))
-    const friends = Array.from(people, ([id,p]) => '<button type="button" data-who="' + esc(id) + '" aria-label="' + esc(p.name) + '" title="' + esc(p.name) + '">' + portrait(p) + '</button>').join('')
-    if (friends !== rail._markup) {
-      rail.innerHTML = friends; rail._markup = friends; rail.scrollTop = left
-      rail._active = null
-    }
-    if (rail._active?.dataset.who !== hmWho) {
-      rail._active?.removeAttribute('aria-current')
-      rail._active = hmWho ? Array.from(rail.children).find(b => b.dataset.who === hmWho) : null
-      rail._active?.setAttribute('aria-current', 'true')
-    }
-    hmRailMask(rail)
-    const q = hmQ.trim().toLowerCase()
-    const visible = rows.filter(r => (!hmWho || r.who === hmWho) && (!q || (people.get(r.who).name + ' ' + r.mes).toLowerCase().includes(q)))
-    if (dir > 0) visible.reverse()
-    const row = r => {
-      const p = people.get(r.who), on = !!pin[r.key]
-      return `<div class="thread" data-k="${esc(r.key)}"><div class="actions">
-        <button type="button" data-ha="pin" title="${on ? '取消置顶' : '置顶'}"><i class="fa-solid fa-thumbtack"></i></button>
-        <button type="button" data-ha="del" class="remove" title="从列表移除，保留聊天记录"><i class="fa-solid fa-trash-can"></i></button></div>
-        <button type="button" class="entry">${portrait(p)}<span class="text"><span class="nameLine"><b>${esc(p.name)}</b>${on ? '<i class="fa-solid fa-thumbtack"></i>' : ''}<time>${esc(fmtT(r.t))}</time></span>
-        <span class="excerpt" title="${esc(r.mes)}">${esc(r.mes || '没有消息')}</span></span></button></div>`
-    }
-    const html = [['pin','置顶聊天'],['recent','最近聊天']].map(([id,title]) => {
-      const list = visible.filter(r => !!pin[r.key] === (id === 'pin'))
-      if (!list.length) return ''
-      const open = !hmFold.has(id)
-      return `<section class="bucket"><button type="button" class="group" data-fold="${id}" aria-expanded="${open}"><svg viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg>${title}<span>${list.length}</span></button><div${open ? '' : ' hidden'}>${list.map(row).join('')}</div></section>`
-    }).join('') || '<div class="empty">' + (q ? '没有符合的聊天' : '还没有聊天') + '</div>'
-    hmHistory(panel, html, top, animate)
-  }
-
-  async function hmOpen(r, job) {
-    if (r.group) return ctx().openGroupChat(r.group, r.file.replace(/\.jsonl$/, ''))
-    return openChat(r.avatar, r.file, () => hmNative===job && !job.cancelled)
-  }
-  function hmClick(e) {
-    if (hmTrip || hmMove) return
-    hmQueued=''
-    const t = e.target, rail = $('[data-hr]',home)
-    if (e.detail && performance.now() < hmSkip && t.closest('.entry,[data-who]')) return
-    const who = t.closest('[data-who],[data-all]')
-    if (who) {
-      const next = who.dataset.who || '', switching = hmWho !== next
-      hmWho = next; hmQ = $('.hq',home).value = ''; hmFold.clear()
-      if (!hmWho) rail.scrollTop = rail.scrollLeft = 0
-      return hmPaint(true, switching)
-    }
-    if (t.closest('[data-hsort]')) { P5().hsort = -hmDir(); save(); return hmPaint(true) }
-    const group = t.closest('[data-fold]')?.dataset.fold
-    if (group) { if (hmFold.has(group)) hmFold.delete(group); else hmFold.add(group); return hmPaint() }
-    if (t.closest('[data-undo]') && hmUndo) {
-      const { key, pinned } = hmUndo
-      delete hmHid()[key]; if (pinned) P5().pin[key] = pinned
-      save(); hmUndo = null; $('.undo',home).hidden = true; return hmPaint()
-    }
-    const row = t.closest('[data-k]'), r = row && hmRows?.find(x => x.key === row.dataset.k)
-    const act = t.closest('[data-ha]')?.dataset.ha
-    const open = $('.thread.open',home)
-    if (open && !act) { open.classList.remove('open'); if (row === open) return }
-    if (!r) return
-    const pin = P5().pin
-    if (act === 'pin') {
-      if (pin[r.key]) delete pin[r.key]; else pin[r.key] = 1
-      hmFold.delete(pin[r.key] ? 'pin' : 'recent'); save(); return hmPaint()
-    }
-    if (act === 'del') {
-      const undo = hmUndo = { key:r.key, pinned:pin[r.key] }, box = $('.undo',home)
-      hmHid()[r.key] = Date.now(); delete pin[r.key]; save(); box.hidden = false
-      setTimeout(() => { if (hmUndo === undo) { box.hidden = true; hmUndo = null } },4500)
-      return hmPaint()
-    }
-    hmEnter(r)
-  }
-  // 遮罩固定在可视窗口，接近起点或终点时缩短对应的渐隐区。
-  function hmRailMask(rail) {
-    const dx = rail.scrollWidth - rail.clientWidth, dy = rail.scrollHeight - rail.clientHeight
-    const horizontal = dx > 1 && dy <= 1
-    rail.toggleAttribute('data-scroll-x', horizontal)
-    const max = horizontal ? dx : dy
-    const pos = horizontal ? Math.abs(rail.scrollLeft) : rail.scrollTop
-    const size = horizontal ? rail.clientWidth : rail.clientHeight
-    const span = Math.min(32, size / 4)
-    const start = pos > 1 ? Math.min(span, pos) : 0
-    const end = max - pos > 1 ? Math.min(span, max - pos) : 0
-    const axis = horizontal ? (W.getComputedStyle(rail).direction === 'rtl' ? '270deg' : '90deg') : '180deg'
-    const mask = max > 1 ? 'linear-gradient('+axis+',transparent,#000 '+start+'px,#000 calc(100% - '+end+'px),transparent)' : 'none'
-    if (rail._mask !== mask) {
-      rail._mask = mask
-      rail.style.setProperty('--rail-mask', mask)
-    }
-  }
-  function hmGestures(view) {
-    const rail = $('[data-hr]',view), historyList = $('[data-hl]',view)
-    const mask = () => hmRailMask(rail)
-    rail.addEventListener('scroll', mask, {passive:true})
-    rail._resize = new W.ResizeObserver(mask)
-    rail._resize.observe(rail)
-    let gesture
-    const closeSwipes = except => $$('.thread.open',view).forEach(x => { if (x !== except) x.classList.remove('open') })
-    historyList.addEventListener('pointerdown',e=>{
-     const entry=e.target.closest('.entry');if(!entry||!e.isPrimary||e.button!==0)return;
-     const row=entry.closest('.thread');closeSwipes(row);
-     gesture={id:e.pointerId,x:e.clientX,y:e.clientY,start:row.classList.contains('open')?-99:0,row,entry}
-    });
-    historyList.addEventListener('pointermove',e=>{
-     const s=gesture;if(!s||s.id!==e.pointerId)return;
-     if(!s.drag&&!e.buttons&&e.pointerType==='mouse'){gesture=null;return}
-     const x=e.clientX-s.x,y=e.clientY-s.y;
-     if(!s.drag&&Math.abs(y)>7&&Math.abs(y)>Math.abs(x)){gesture=null;return}
-     if(!s.drag&&Math.abs(x)<7)return;
-     if(!s.drag){s.drag=true;s.entry.setPointerCapture(s.id);s.row.classList.add('sliding')}
-     s.pos=Math.max(-99,Math.min(0,s.start+x));s.entry.style.width='calc(100% - '+(-s.pos)+'px)';
-     s.row.style.setProperty('--reveal',String(-s.pos/99))
-    });
-    function finishGesture(e){
-     const s=gesture;if(!s||s.id!==e.pointerId)return;
-     gesture=null;
-     if(!s.drag)return;
-     s.row.classList.remove('sliding');s.entry.style.removeProperty('width');
-     s.row.classList.toggle('open',e.type==='pointercancel'?s.start<0:s.pos< -42);hmSkip=performance.now()+160
-    }
-    historyList.addEventListener('pointerup',finishGesture);
-    historyList.addEventListener('pointercancel',finishGesture);
-    historyList.oncontextmenu=e=>{const row=e.target.closest('.thread');if(!row)return;e.preventDefault();closeSwipes(row);row.classList.toggle('open')};
-    historyList.addEventListener('scroll',()=>closeSwipes(),{passive:true});
-
-    rail.addEventListener('pointerdown',e=>{
-     if(e.pointerType!=='mouse'||e.button!==0)return;
-     const horizontal=rail.hasAttribute('data-scroll-x')
-     const offset=horizontal?'scrollLeft':'scrollTop',axis=horizontal?'clientX':'clientY'
-     const start=rail[offset],pos=e[axis];let drag=false;
-     rail.onpointermove=ev=>{
-     if(!(ev.buttons&1)){rail.onpointermove=null;return}
-     if(!drag&&Math.abs(pos-ev[axis])<5)return;
-     if(!drag){drag=true;rail.setPointerCapture(e.pointerId);rail.classList.add('dragging')}
-     rail[offset]=start+pos-ev[axis]
-     };
-     rail.onpointerup=rail.onpointercancel=()=>{
-     if(drag)hmSkip=performance.now()+120;
-     rail.classList.remove('dragging');rail.onpointermove=rail.onpointerup=rail.onpointercancel=null;
-     }
-    });
-    historyList.addEventListener('keydown', e => {
-      const row = e.target.closest('.thread')
-      if (e.key === 'Escape') closeSwipes()
-      else if (row && e.key === 'ArrowLeft') { closeSwipes(row); row.classList.add('open'); $('button',row).focus() }
-    })
-  }
-  // 首页保持原节点。酒馆切换角色时可能先打开另一份记录，等待目标聊天落定再转场。
-  let hmTrip = null, hmMove = null, hmStill = null
-  const hmFrame = () => new Promise(resolve => W.requestAnimationFrame(resolve))
-  function hmBusy(on) {
-    if (!home) return
-    for (const n of $$('.hp,.hnav',home)) n.inert = on
-    home.setAttribute('aria-busy',String(on))
-    if (!on) $('.hp>.hld',home)?.remove()
-  }
-  function hmCancelTrip() {
-    clearTimeout(hmTrip?.timer)
-    hmTrip = null
-    hmBusy(false)
-  }
-  // 不等酒馆其余事件全部结束，目标记录已出现就可以排版；同角色的中间记录不能提前露出来。
-  let hmNative=null, hmClosing=null, hmQueued=''
-  async function hmFirst(job,row,chat) {
-    await lcWrites
-    if (hmTrip!==job) return
-    const previous=$('.mes',chat)
-    hmNative=job
-    job.done=hmOpen(row,job).catch(e=>{
-      job.error=e
-      if (hmTrip!==job && !job.cancelled && hmNative===job) toast('聊天载入未完成：'+why(e),'warning')
-    }).finally(()=>{
-      if (hmNative!==job) return
-      hmNative=null
-      lcResume()
-      hmDrain()
-    })
-    while (hmTrip===job && hmNative===job) {
-      const first=$('.mes',chat)
-      if (first && first!==previous && !$('.welcomePanel',chat) && lcKey()===job.key) break
-      await hmFrame()
-    }
-    if (job.error) throw job.error
-  }
-  function hmDrain(){
-    if (!hmQueued || hmNative || hmClosing || hmTrip || hmMove || !home?.isConnected) return
-    const row=hmRows?.find(r=>r.key===hmQueued)
-    hmQueued=''
-    if (row) hmEnter(row)
-  }
-  function hmClosed(){
-    if (!hmClosing) return
-    clearTimeout(hmClosing.timer)
-    hmClosing=null
-    if (hmMove) return
-    hmDropStill()
-    layoutLater()
-    hmUpdateRecent()
-    hmDrain()
-  }
-  function hmExitNow(){
-    if (!live || hmClosing || hmTrip || root.classList.contains('tsm-home')) return
-    if (hmNative) hmNative.cancelled=true
-    lcCancel()
-    const exit=hmClosing={}
-    // 不接管原生关闭或保存；欢迎页确认前仅记住最后一次打开请求。
-    hmShow(true)
-    exit.timer=setTimeout(()=>{
-      if (hmClosing!==exit) return
-      if ($('.welcomePanel',$('#chat')) || !tsChatId()) return hmClosed()
-      hmClosing=null
-      hmQueued=''
-      hmTravel(true)
-      lcRestore()
-    },5000)
-  }
-  function hmOnClose(e){
-    if (!e.target.closest?.('#option_close_chat') || !tsChatId() || !$('#chat .mes')) return
-    if ($('#mes_stop')?.getClientRects().length) return
-    hmExitNow()
-  }
-  async function hmReady(job,chat) {
-    // 有些版本会先返回聊天编号，稍后才插入气泡。确实为空的聊天以酒馆的加载完成事件为准。
-    for (let i=0; hmTrip === job && !$('.mes',chat); i++) {
-      const id = tsChatId()
-      if (id && !ctx().chat?.length && (id === job.loaded || i >= 80)) break
-      if (i >= 160) throw new Error('没有读取到聊天内容')
-      await wait(32)
-    }
-    if (hmTrip !== job || $('.welcomePanel',chat)) return
-    applyCardBg()
-    layoutLater()
-    await hmFrame()
-    if (hmTrip !== job) return
-    // 首屏和初始滚动稳定后直接显示，背景和懒加载图片由浏览器并行完成。
-    let last = ''
-    for (let i = 0; i < 8 && hmTrip === job; i++) {
-      await hmFrame()
-      const pos = [chat.scrollTop,chat.scrollHeight,chat.clientHeight,chat.childElementCount].join('/')
-      if (pos===last) break
-      last = pos
-    }
-  }
-  async function hmEnter(row) {
-    if (hmTrip || hmMove?.enter || !home?.isConnected) return
-    if (hmNative || hmClosing) {
-      if (row) hmQueued=row.key
+    // 排序按钮：亮的箭头是现在的方向
+    const so = $('[data-hsort]', home)
+    if (so) { const d = hmDir() < 0; so.innerHTML = sortIco(d); so.title = d ? '现在新的在前，点一下换成旧的在前' : '现在旧的在前，点一下换成新的在前' }
+    // 还没读过：两处都显示读取中
+    if (hmRows === null) {
+      const ld = '<div class="hld"><i class="fa-solid fa-spinner fa-spin"></i>读取中…</div>'
+      home.classList.remove('nr')
+      $('[data-hr]', home).innerHTML = ld; $('[data-hl]', home).innerHTML = ld
       return
     }
-    const chat = $('#chat'), job = hmTrip = { welcome:$('.welcomePanel',chat), key:row?.key.replace(/\.jsonl$/,'') }
-    if (row) lcCancel()
-    hmScroll = $('[data-hl]',home).scrollTop
-    hmRailScroll = $('[data-hr]',home).scrollTop
-    hmBusy(true)
-    // 首页仍盖在上方，让真实消息和输入区先参与排版，酒馆才能正确定位到最后一条。
-    root.classList.remove('tsm-home','tsm-return')
-    job.timer = setTimeout(() => {
-      if (hmTrip === job) $('.hp',home).insertAdjacentHTML('beforeend',HM_LOADING)
-    },150)
-    try {
-      if (row) await hmFirst(job,row,chat)
-      if (hmTrip !== job) return
-      if ($('.welcomePanel',chat)) return
-      await hmReady(job,chat)
-      if (hmTrip !== job || $('.welcomePanel',chat) || (!tsChatId() && !$('.mes',chat))) return
-      hmCancelTrip()
-      hmTravel(true)
-    } catch (e) {
-      if (hmTrip === job) toast('打开失败：' + why(e),'error')
-    } finally {
-      if (hmTrip === job) {
-        hmCancelTrip()
-        root.classList.add('tsm-home')
-      }
+    const pin = P5().pin, dir = hmDir(), rows = hmRows.filter(hmVisible).map(r => Object.assign({}, r, hmInfo(r)))
+    // 最近聊天：每个聊天对象只取最近的那一条，不受排序影响
+    const seen = new Set(), rec = []
+    for (const r of rows.slice().sort((a, b) => b.t - a.t)) {
+      if (seen.has(r.who)) continue
+      seen.add(r.who); rec.push(r)
+      if (rec.length >= RECENT_N) break
     }
+    // 历史聊天：按名字和最近一条内容搜索；置顶的在最前，其余按排序按钮的方向
+    const q = hmQ.trim().toLowerCase()
+    const his = rows.filter(r => !q || (r.name + ' ' + r.mes).toLowerCase().includes(q))
+      .sort((a, b) => (!!pin[b.key] - !!pin[a.key]) || dir * ((a.t || 0) - (b.t || 0)) || a.name.localeCompare(b.name, 'zh'))
+    const icon = r => `<i class="fa-solid ${r.group ? 'fa-users' : 'fa-user'}"></i>`
+    home.classList.toggle('nr', !rec.length)
+    $('[data-hr]', home).innerHTML = rec.map(r => `<div class="rc" data-k="${esc(r.key)}" title="${esc(r.name)}">
+        ${r.big ? `<img alt="" loading="lazy" src="${esc(bust(r.big))}" data-fb="${esc(r.av)}">` : icon(r)}<span class="rn">${esc(r.name)}</span></div>`).join('')
+      || '<div class="empty">还没有聊天</div>'
+    $('[data-hl]', home).innerHTML = his.map(r => `<div class="hr" data-k="${esc(r.key)}">
+        <span class="hav">${r.av ? `<img alt="" loading="lazy" src="${esc(r.av)}">` : icon(r)}</span>
+        <div class="htx"><span class="hn" title="${esc(r.name)}">${esc(r.name)}</span><span class="l2" title="${esc(r.mes)}">${esc(r.mes || '没有消息')}</span></div>
+        <div class="hs"><span class="tm">${esc(fmtT(r.t))}</span><span class="hbs">
+          <span class="hb${pin[r.key] ? ' on' : ''}" data-ha="pin" title="${pin[r.key] ? '取消置顶' : '置顶'}"><i class="fa-solid fa-thumbtack"></i></span>
+          <span class="hb" data-ha="del" title="从列表中删除（聊天记录不删）"><i class="fa-solid fa-trash-can"></i></span></span></div></div>`).join('')
+      || `<div class="empty">${q ? '没有符合的聊天' : '还没有聊天'}</div>`
   }
-  // 返回时只补最近变化的记录，不重新扫描全部角色，也不重建首页。
-  const hmDirty = new Set()
-  async function hmUpdateRecent() {
-    const page = home, token = hmTok, dirty = new Set(hmDirty)
-    const [rows,updated] = await Promise.all([hmRecent(24), dirty.size ? hmScan(dirty) : []])
-    if (page !== home || token !== hmTok || !hmRows || !root.classList.contains('tsm-home')) return
-    // 只有聊天改名或删除才需要核对所属角色的记录。读取失败的保留原列表。
-    if (dirty.size) {
-      hmRows = hmMerge(hmRows.filter(r=>!dirty.has(r.who)),updated)
-      for (const who of dirty) hmDirty.delete(who)
-    }
-    const old = new Map(hmRows.map(x => [x.key,x]))
-    const changes = rows.filter(x => {
-      const prev = old.get(x.key)
-      return !prev || x.t > prev.t || (x.t === prev.t && x.mes && x.mes !== prev.mes)
-    })
-    if (dirty.size || changes.length) { hmRows = hmMerge(hmRows,changes); hmPaint() }
+
+  // ---------- 31.3 打开、置顶、从列表中删除、排序；什么时候显示首页 ----------
+  async function hmOpen(r) {
+    if (r.group) return ctx().openGroupChat(r.group, r.file.replace(/\.jsonl$/, ''))
+    return openChat(r.avatar, r.file)
   }
-  function hmTravel(enter) {
-    const page = home, sheld = $('#sheld')
-    if (hmMove?.enter === enter) return
-    const prev = hmMove
-    const move = hmMove = { enter, animations:[] }
-    root.classList.toggle('tsm-home',!enter)
-    root.classList.toggle('tsm-return',!enter)
-    hmBusy(true)
-    function finish() {
-      if (hmMove !== move) return
-      hmMove = null
-      for (const a of move.animations) a.cancel()
-      root.classList.remove('tsm-return')
-      hmBusy(false)
-      hmDropStill()
-      if (enter) {
-        page.remove()
-        if (!lcJob && lkOn('lockChat') && lcKey()) lcRestore()
-        else lcResume()
-      } else if (!hmClosing) { layoutLater(); hmUpdateRecent(); hmDrain() }
-    }
-    if (prev) {
-      // 在原进度上直接反向播放，不叠加第二组动画。
-      move.animations = prev.animations
-      for (const a of move.animations) a.reverse()
-    } else if (!reduce() && sheld) {
-      const timing = {duration:280,easing:'cubic-bezier(.23,.74,.24,1)',fill:'both'}
-      const slide = (el,away,show) => {
-        const frames = [{translate:away+'vw 0',opacity:0},{translate:'0 0',opacity:1}]
-        return el.animate(show?frames:frames.reverse(),timing)
-      }
-      move.animations = [slide(page,-100,!enter), slide(sheld,100,enter)]
-    }
-    if (!move.animations.length) return finish()
-    move.animations[0].onfinish = finish
+  // 删除：只从首页列表里移走，聊天文件不动；之后这个聊天有了新消息，会重新出现在列表里
+  function hmHide(r) {
+    hmHid()[r.key] = Date.now()
+    delete P5().pin[r.key]; save()
+    toast('已从列表中删除，记录还在', 'info')
+    hmPaint()
   }
-  // 酒馆先清空 #chat 再异步生成欢迎页。只暂存视口里气泡的位置，退场时画在聊天区外。
-  function hmDropStill() {
-    if (!hmStill) return
-    clearTimeout(hmStill._timer)
-    hmStill.remove()
-    hmStill = null
-    applyCardBg()
+  function hmClick(e) {
+    const t = e.target; if (!t || !t.closest) return
+    // 排序按钮：新的在前 / 旧的在前
+    if (t.closest('[data-hsort]')) { const s = P5(); s.hsort = hmDir() < 0 ? 1 : -1; save(); return hmPaint() }
+    const row = t.closest('[data-k]'); if (!row) return
+    const r = (hmRows || []).find(x => x.key === row.dataset.k); if (!r) return
+    const a = t.closest('[data-ha]')
+    if (a && a.dataset.ha === 'pin') { const s = P5(); if (s.pin[r.key]) delete s.pin[r.key]; else s.pin[r.key] = 1; save(); return hmPaint() }
+    if (a && a.dataset.ha === 'del') return hmHide(r)
+    hmOpen(r).catch(er => toast('打开失败：' + why(er), 'error'))
   }
-  function hmWatchChat(chat) {
-    const visible = new Map()
-    let scroll = chat.scrollTop
-    const io = new W.IntersectionObserver(entries => {
-      for (const e of entries) {
-        const node = e.target
-        if (e.isIntersecting && node.parentElement === chat) {
-          visible.set(node,{top:node.offsetTop,left:node.offsetLeft,width:node.offsetWidth,height:node.offsetHeight})
-        } else visible.delete(node)
-      }
-    },{root:chat})
-    const track = node => { if (node.matches?.('.mes') && !node.querySelector('.welcomePanel')) io.observe(node) }
-    for (const node of chat.children) track(node)
-    fOn(chat,'scroll',()=>{if (chat.childElementCount) scroll = chat.scrollTop},{passive:true})
-    fOffs.push(()=>io.disconnect())
-    hmMo = new W.MutationObserver(records => {
-      const removed = []
-      for (const rec of records) {
-        if (rec.target !== chat) continue
-        for (const node of rec.removedNodes) if (node.nodeType === 1) {
-          if (visible.has(node)) removed.push([node,visible.get(node)])
-          visible.delete(node)
-          io.unobserve(node)
-        }
-        for (const node of rec.addedNodes) track(node)
-      }
-      if (removed.length && !hmTrip && !hmStill && !reduce() && (!root.classList.contains('tsm-home') || hmMove?.enter===false) &&
-          (!chat.childElementCount || $('.welcomePanel',chat))) {
-        const layer = hmStill = D.createElement('div')
-        layer.className = 'tsm-still'
-        layer.inert = true
-        Object.assign(layer.style,{position:'absolute',overflow:'hidden',pointerEvents:'none',zIndex:1,
-          left:chat.offsetLeft+chat.clientLeft+'px',top:chat.offsetTop+chat.clientTop+'px',width:chat.clientWidth+'px',height:chat.clientHeight+'px'})
-        for (const [node,pos] of removed) {
-          const copy = node.cloneNode(true)
-          for (const part of $$('script,style,link,iframe,object,embed,audio,video',copy)) part.remove()
-          for (const part of [copy,...$$('*',copy)]) {
-            part.removeAttribute('id')
-            for (const k of part.getAttributeNames()) if (k.startsWith('on')) part.removeAttribute(k)
-          }
-          Object.assign(copy.style,{position:'absolute',margin:'0',top:pos.top-scroll+'px',left:pos.left+'px',
-            width:pos.width+'px',height:pos.height+'px',animation:'none',transition:'none'})
-          layer.appendChild(copy)
-        }
-        chat.after(layer)
-        layer._timer = setTimeout(hmDropStill,3500)
-      }
-      if (hmStill && !$('.welcomePanel',chat) && $('.mes',chat)) hmDropStill()
-      hmSoon()
-    })
-    hmMo.observe(chat,{childList:true,subtree:true})
-  }
+  // 聊天区里出现欢迎页时显示首页，打开聊天后去掉。首页放在页面最外层，铺满整个屏幕
+  // 酒馆原来的欢迎页由 CSS 直接藏起来（见 29.1），这里一发现欢迎页就马上把首页放上去，先画一次（读取中或上次的列表），再读最新的
+  // 历史聊天列表包在 .hlw 里，上下各压一条渐变毛玻璃（.hft、.hfb，见 2.19）
   function hmEnsure() {
     hmT = 0
     const chat = $('#chat'); if (!chat) return
     const wp = $('.welcomePanel', chat)
-    if (hmClosing) {
-      if (wp) { (wp.closest('.mes')||wp).classList.add('tsm-hide'); hmClosed() }
-      return
-    }
-    if (hmTrip) {
-      if (!wp || wp === hmTrip.welcome) return
-      hmTrip.cancelled=true
-      hmCancelTrip()
-      root.classList.add('tsm-home')
-    }
-    if (!wp) {
-      // 斜杠命令及其他入口不会点击原生关闭按钮。酒馆已清空记录和当前编号时就可先回首页。
-      if (hmStill && !chat.childElementCount && !root.classList.contains('tsm-home')) {
-        if (!tsChatId()) return hmExitNow()
-        hmT=setTimeout(hmEnsure,40)
-      }
-      if (home?.isConnected && !hmMove?.enter && tsChatId() && $('.mes',chat)) hmEnter()
-      return
-    }
+    if (!wp) { if (home && home.isConnected) home.remove(); root.classList.remove('tsm-home'); return }
     ;(wp.closest('.mes') || wp).classList.add('tsm-hide')
-    if (root.classList.contains('tsm-home')) return
-    lcCancel()
-    hmShow(false)
-  }
-  function hmShow(early) {
-    const first = !home
     if (!home) {
       home = D.createElement('div'); home.id = 'tsm-home'; hmQ = ''
-      home.innerHTML = `<div class="art" aria-hidden="true"></div><nav class="hnav" aria-label="按角色筛选"><button type="button" data-all title="全部聊天" aria-label="全部聊天"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="8.5" height="8.5" rx="2"/><rect x="13.5" y="2" width="8.5" height="8.5" rx="2"/><rect x="2" y="13.5" width="8.5" height="8.5" rx="2"/><rect x="13.5" y="13.5" width="8.5" height="8.5" rx="2"/></svg></button><div data-hr></div></nav>
-        <div class="hp"><b class="hh">信息</b><div class="hqr"><input type="search" class="hq" placeholder="搜索名字或聊天内容"><button class="hsort" type="button" data-hsort></button></div>
-        <div data-hl></div></div><div class="undo" role="status" hidden>已从列表移除<button type="button" data-undo>撤销</button></div>`
+      home.innerHTML = `<div class="hh"><b>信息</b></div><b class="hc">最近聊天</b><div class="rcs" data-hr></div>
+        <div class="hp"><div class="hqr"><input type="search" class="hq" placeholder="搜索名字或聊天内容"><span class="hsort" data-hsort></span></div>
+          <div class="hlw"><div class="hl" data-hl></div><div class="hft"></div><div class="hfb"></div></div></div>`
       home.addEventListener('click', hmClick)
-      home.addEventListener('input', e => { if (e.target.matches('.hq')) { hmQ = e.target.value; hmFold.clear(); hmPaint(true) } })
+      home.addEventListener('input', e => { if (e.target.matches('.hq')) { hmQ = e.target.value; hmPaint() } })
       home.addEventListener('keydown', e => e.stopPropagation())
-      hmGestures(home)
+      // 大图读不出来时换成缩略图
       home.addEventListener('error', e => { const i = e.target; if (i && i.tagName === 'IMG' && i.dataset.fb) { const f = i.dataset.fb; delete i.dataset.fb; i.src = f } }, true)
     }
     if (!home.isConnected) D.body.appendChild(home)
-    padOpen(false); menuClose(); mExit()
-    if (first) {
-      hmPaint()
-      hmLoad()
-      if (!early && !hmStill) { root.classList.add('tsm-home'); return }
-    }
-    $('[data-hl]',home).scrollTop = hmScroll
-    $('[data-hr]',home).scrollTop = hmRailScroll
-    hmTravel(false)
+    if (!root.classList.contains('tsm-home')) { root.classList.add('tsm-home'); padOpen(false); menuClose(); mExit(); hmPaint(); hmLoad() }
   }
   // 不再等 0.1 秒：聊天区一变就在下一刻检查
   const hmSoon = () => { if (!hmT) hmT = setTimeout(hmEnsure, 0) }
@@ -11198,12 +9724,6 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     pad = D.createElement('div'); pad.id = 'tsm-pad'
     pad.addEventListener('click', padClick)
     pad.addEventListener('pointerdown', padDown)
-    // 只隔离工具栏内的手势，浏览器仍负责横向翻页，排序仍走 pointer 事件。
-    for (const panel of [pad, menu]) {
-      for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'swiped', 'swiped-left', 'swiped-right']) {
-        panel.addEventListener(type, e => e.stopPropagation(), { passive: true })
-      }
-    }
     // 手机长按拖动：手指移动、松开时取消还没开始的长按；拖动时不让页面跟着滚
     for (const t of ['pointermove', 'pointerup', 'pointercancel']) pad.addEventListener(t, padHoldStop)
     pad.addEventListener('touchmove', e => { if (drag && pad.contains(drag.it)) e.preventDefault() }, { passive: false })
@@ -11226,74 +9746,28 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     }, true)
     // 点菜单外面、滑动聊天区时收起菜单
     fOn(D, 'pointerdown', e => { if (isOn(menu) && !(e.target.closest && e.target.closest('#tsm-menu'))) menuClose() }, true)
-    fOn(D, 'scroll', e => {
-      const ch = e.target
-      if (!menuSt || ch?.id !== 'chat') return
-      // 键盘和横竖屏切换引发的自动滚动只重排菜单。用户滚动聊天时仍收起。
-      if (chatLayout && (ch.clientHeight !== chatLayout.height || ch.clientWidth !== chatLayout.width)) return
-      if (menuSt.layoutScroll === ch.scrollTop) { delete menuSt.layoutScroll; return }
-      menuClose()
-    }, true)
+    fOn(D, 'scroll', e => { if (isOn(menu) && e.target && e.target.id === 'chat') menuClose() }, true)
     fOn(D, 'keydown', e => { if (e.key === 'Escape') { if (isOn(menu)) menuClose(); else if (multi) mExit() } }, true)
     // 多选时：右上角的按钮只负责退出多选
     fOn(W, 'click', e => { if (multi && e.target.closest && e.target.closest('#ts-btn')) { e.stopImmediatePropagation(); e.preventDefault(); mExit() } }, true)
     // 首页：聊天区内容变了就重新检查
-    hmWatchChat(chat)
-    fOn(W,'click',hmOnClose,true)
+    hmMo = new W.MutationObserver(hmSoon); hmMo.observe(chat, { childList: true, subtree: true })
     const c = ctx(), es0 = c.eventSource, et = c.eventTypes || {}
-    if (es0) for (const k of ['CHAT_DELETED','GROUP_CHAT_DELETED','CHAT_RENAMED','CHARACTER_DELETED']) {
-      if (!et[k]) continue
-      const invalidate = data => {
-        if (!hmRows) return
-        if (k === 'CHARACTER_DELETED') hmDirty.add('c:'+data?.character?.avatar)
-        else {
-          const file = hmJl(String(data?.oldFileName || data))
-          for (const row of hmRows) if (row.file === file) hmDirty.add(row.who)
-        }
-        if (root.classList.contains('tsm-home') && !hmMove && hmDirty.size) hmUpdateRecent()
-      }
-      es0.on(et[k],invalidate)
-      fOffs.push(()=>es0.removeListener(et[k],invalidate))
-    }
     if (es0) for (const k of ['CHAT_CHANGED', 'APP_READY', 'CHARACTER_DELETED']) {
       if (!et[k]) continue
-      const f = () => {
-        if (k === 'CHAT_CHANGED') {
-          if (hmTrip) hmTrip.loaded = tsChatId()
-          releaseChat()
-        }
-        mExit(); menuClose(); padOpen(false); ensureUi(); hmSoon()
-      }
+      const f = () => { mExit(); menuClose(); padOpen(false); ensureUi(); hmSoon() }
       es0.on(et[k], f); fOffs.push(() => { try { es0.removeListener(et[k], f) } catch (e) {} })
     }
     hmSoon()
   }
   function chOff() {
     clearTimeout(hmT); lpCancel(); padHoldStop()
-    clearTimeout(hmClosing?.timer)
-    if (hmNative) hmNative.cancelled=true
-    hmClosing=hmNative=null
-    hmQueued=''
-    hmCancelTrip()
-    for (const a of hmMove?.animations || []) a.cancel()
-    hmMove = null
-    hmDropStill()
-    hmTok++; hmT = hmSkip = hmScroll = hmRailScroll = 0; hmUndo = hmRows = null; hmWho = ''; hmFold.clear(); hmDirty.clear()
     mExit(); menuClose()
     if (hmMo) { hmMo.disconnect(); hmMo = null }
-    if (home) {
-      $('[data-hr]',home)._resize?.disconnect()
-      const art = $('.art',home), panel = $('[data-hl]',home)
-      art._token = null
-      art._loading?.removeAttribute('src')
-      art._fade?.cancel()
-      panel._fade?.cancel()
-      panel._fade = panel._swap = null
-    }
     for (const el of [menu, plus, pad, bar, home]) if (el) el.remove()
     $$('.tsm-hide').forEach(x => x.classList.remove('tsm-hide'))
     menu = plus = pad = bar = home = null
-    root.classList.remove('tsm-on', 'tsm-multi', 'tsm-home', 'tsm-return', 'tsm-padon', 'tsm-native-tools')
+    root.classList.remove('tsm-on', 'tsm-multi', 'tsm-home', 'tsm-padon')
   }
 
   // ==================== 32. 装载、卸下、启动 ====================
@@ -11324,7 +9798,6 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     btn.addEventListener('click', onBtnClick)
     scrim.addEventListener('click', () => openSide(false))
     side.addEventListener('click', onClick)
-    bindSidebarBlank(side, '.ts-top,.ts-scroll,.ts-sep', () => openSide(false), () => textHidden() || drag)
     side.addEventListener('input', onInput)
     side.addEventListener('change', onInput)
     nav.addEventListener('click', onNav)
@@ -11347,8 +9820,6 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     pluginObserver?.disconnect(); pluginObserver = null
     for (const o of [mo, mo2, rootMo]) if (o) o.disconnect()
     mo = mo2 = rootMo = null
-    clearTimeout(sideT)
-    btnMo?.disconnect(); btnMo = null
     clearTimeout(bt); clearTimeout(ut); clearTimeout(spinT); clearTimeout(morphT); clearTimeout(ldT)
     if (palRaf) { W.cancelAnimationFrame(palRaf); palRaf = 0 }
     for (const cleanup of [chOff, tyOff, tkOff, bkOff, pgOff, fxOff, wiOff, cgOff, unbindNav, frameOff]) {
@@ -11367,7 +9838,6 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
 
   // ---------- 32.3 左下角菜单里的「侧边栏开关」：只管这次会话，刷新后恢复 ----------
   function addMenuItem() {
-    if (W.__ts?.destroy !== destroy) return
     const box = $('#options .options-content') || $('#options'); if (!box) return
     let a = $('#ts-menu-item')
     if (!a) {
@@ -11380,12 +9850,11 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
   function turnOff() {
     if (!live) return
     live = false
-    W.__tsLeft?.suspend?.()
     teardown()
     addMenuItem()
-    toast('左右侧边栏已关闭。可在左下角菜单中重新打开。')
+    toast('右侧边栏已关闭。可在左下角菜单中重新打开。')
   }
-  function turnOn() { live = true; setup(); W.__tsLeft?.resume?.(); addMenuItem() }
+  function turnOn() { live = true; setup(); addMenuItem() }
 
   // ---------- 32.4 监听酒馆的事件 ----------
   function mount() {
@@ -11452,7 +9921,7 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     const a = $('#ts-menu-item'); if (a) a.remove()
     if (W.__ts && W.__ts.destroy === destroy) delete W.__ts
   }
-  W.__ts = { destroy, get enabled() { return live } }
+  W.__ts = { destroy }
   window.addEventListener('pagehide', () => { try { destroy() } catch (e) {} })
 
   // ---------- 32.6 启动：等酒馆加载完再装；30 秒还没准备好就提示。装好后弹一次操作提示，3 秒后检查一次，有问题时提示刷新 ----------
@@ -11587,7 +10056,7 @@ html.ts-night :is(#tsl-side,#tsl-pg,#tsl-card,#tsl-io){background:rgba(38,38,38,
 
 /* ===== 2.4 遮罩和侧边栏 ===== */
 #tsl-scrim{position:fixed!important;inset:0!important;z-index:3999!important;background:rgba(0,0,0,.25)!important;opacity:0;pointer-events:none;transition:opacity .25s}
-html.tsl-open body #tsl-scrim{display:block!important;visibility:visible!important;width:100vw!important;height:100vh!important;height:100dvh!important;opacity:1;pointer-events:auto!important;touch-action:manipulation}
+html.tsl-open #tsl-scrim{opacity:1;pointer-events:auto}
 #tsl-dim{position:fixed!important;inset:0!important;z-index:4002!important;background:rgba(0,0,0,.3)!important;opacity:0;pointer-events:none;transition:opacity .25s}
 #tsl-dim.on{opacity:1;pointer-events:auto}
 #tsl-side,body.no-blur #tsl-side{position:fixed!important;top:0!important;left:0!important;right:auto!important;bottom:auto!important;
@@ -13022,8 +11491,6 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     clearTimeout(sT); clearTimeout(rcT); probeTok++; sTok++; lrcTok++
     AU.forEach(([k, f]) => audio.removeEventListener(k, f))
     try { audio.pause(); audio.removeAttribute('src'); audio.load() } catch (e) {}
-    // 重新启用后由播放键按原逻辑加载上次曲目，不沿用已清空的音源。
-    cur = null; checking = false; trialSrc = null
     if (lrcEl) { lrcEl.remove(); lrcEl = null }
     crop = null; pts.clear(); drag = null; seek = null
   }
@@ -13622,7 +12089,7 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
   // ==================== 10. 装载、卸下与启动 ====================
   // ---------- 10.1 装载 ----------
   function setup() {
-    if (W.__ts?.enabled === false || $('#tsl-style')) return
+    if ($('#tsl-style')) return
     const st = D.createElement('style'); st.id = 'tsl-style'; st.textContent = CSS; D.head.appendChild(st)
     btn = D.createElement('button'); btn.id = 'tsl-btn'; btn.type = 'button'
     scrim = D.createElement('div'); scrim.id = 'tsl-scrim'
@@ -13643,7 +12110,6 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     scrim.addEventListener('click', () => openLeft(false))
     dim.addEventListener('click', () => { cardClose(); bondClose() })
     side.addEventListener('click', onSide)
-    bindSidebarBlank(side, '.tsl-top,.tsl-scroll,.tsl-acts,.tsl-sep,.tsl-rec,.tsl-empty', () => openLeft(false), () => drag || crop || seek)
     pg.addEventListener('click', onPg); pg.addEventListener('input', onPg); pg.addEventListener('keydown', onPg)
     card.addEventListener('click', onCard)
     impFile.addEventListener('change', () => { const f = impFile.files && impFile.files[0]; if (f) importOwn(f, impFile.__before) })
@@ -13663,9 +12129,7 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
   }
 
   // ---------- 10.2 卸下 ----------
-  function suspend() {
-    if (!side) return
-    musicHide()
+  function destroy() {
     clearTimeout(qT); clearTimeout(hitT); clearTimeout(lpT); recTok++
     if (mo) { mo.disconnect(); mo = null }
     unmark()
@@ -13677,12 +12141,9 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     btn = scrim = dim = side = pg = card = bondEl = impFile = ioEl = ioFile = null
     cfHost = null; cfFn = null
     root.classList.remove('tsl-open')
-  }
-  function destroy() {
-    suspend()
     if (W.__tsLeft && W.__tsLeft.destroy === destroy) delete W.__tsLeft
   }
-  W.__tsLeft = { destroy, suspend, resume: setup }
+  W.__tsLeft = { destroy }
   window.addEventListener('pagehide', () => { try { destroy() } catch (e) {} })
 
   // ---------- 10.3 启动：等酒馆准备好再装载 ----------
