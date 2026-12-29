@@ -1387,12 +1387,7 @@ html.tsm-multi #tsm-bar{display:flex}
   color:var(--ts-text2)!important;font:400 var(--ts-fi)/1.4 var(--font-main)!important}
 #tsm-bar button.bad{color:#e06666!important}
 #tsm-bar button i{margin-right:4px}
-/* 加号：直接放在酒馆菜单按钮原来的位置（菜单按钮和魔法棒藏起来），大小用酒馆输入区按钮的变量，所以哪台设备上都在同一个位置；点一下转成 × */
-html.tsm-on #leftSendForm :is(#options_button,#extensionsMenuButton){display:none!important}
-html.tsm-on #leftSendForm #tsm-plus{flex:none;box-sizing:border-box;width:var(--bottomFormBlockSize,28px);height:var(--bottomFormBlockSize,28px);margin:0!important;padding:0!important;
-  display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ts-accent);font-size:var(--bottomFormIconSize,17px)}
-#tsm-plus i{transition:transform .25s ease}
-#tsm-plus.on i{transform:rotate(45deg)}
+/* 保留酒馆原生的菜单栏和魔法棒，不用皮肤自带的合并排序按钮替代它们 */
 /* 手机上折叠输入助手和快速回复时保留占位，避免展开时按钮跳位 */
 @media (hover:none), (pointer:coarse) {
   html.tsm-on:not(.tsm-qr) body #send_form #qr--bar {
@@ -9719,14 +9714,6 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     const chat = $('#chat'); if (!chat || !$('#send_form')) return
     menu = D.createElement('div'); menu.id = 'tsm-menu'
     menu.addEventListener('click', e => { e.stopPropagation(); const it = e.target.closest('[data-mk]'); if (it) safe(menuAct)(it.dataset.mk) })
-    plus = D.createElement('div'); plus.id = 'tsm-plus'; plus.title = '更多'; plus.innerHTML = '<i class="fa-solid fa-plus"></i>'
-    plus.addEventListener('click', e => { e.stopPropagation(); padOpen(!isOn(pad)) })
-    pad = D.createElement('div'); pad.id = 'tsm-pad'
-    pad.addEventListener('click', padClick)
-    pad.addEventListener('pointerdown', padDown)
-    // 手机长按拖动：手指移动、松开时取消还没开始的长按；拖动时不让页面跟着滚
-    for (const t of ['pointermove', 'pointerup', 'pointercancel']) pad.addEventListener(t, padHoldStop)
-    pad.addEventListener('touchmove', e => { if (drag && pad.contains(drag.it)) e.preventDefault() }, { passive: false })
     bar = D.createElement('div'); bar.id = 'tsm-bar'
     bar.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-ma]'); if (b) mAct(b.dataset.ma) })
     D.body.appendChild(menu)
@@ -10222,6 +10209,8 @@ html.tsl-open #tsl-side{transform:none!important}
 #tsl-side .tsl-box .sq{display:flex;align-items:center;gap:4px;margin-top:8px;padding:4px;border-radius:12px;background:var(--ts-accent)}
 #tsl-side .tsl-box .sq button.sm{flex:none;width:30px!important;height:30px!important;min-width:0!important;padding:0!important;border:none!important;border-radius:9px!important;
   background:none!important;color:var(--ts-on-accent)!important;font-size:13px!important;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#tsl-side .tsl-box .sq button.local{flex:none;width:30px!important;height:30px!important;min-width:0!important;padding:0!important;border:none!important;border-radius:9px!important;
+  background:none!important;color:var(--ts-on-accent)!important;font-size:12px!important;cursor:pointer;display:flex;align-items:center;justify-content:center}
 #tsl-side .tsl-box .sq input.tsl-sq{flex:1 1 auto!important;width:auto!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;padding:6px 10px!important;border-radius:9px!important;
   border:1px solid transparent!important;background:rgba(var(--ts-bg-rgb,14,14,14),.92)!important;color:var(--ts-strong)!important;font-size:calc(13px * var(--tsl-f))!important;box-shadow:none!important}
 /* 歌词按钮：右上角，平时灰色，打开后「词」是主题色 */
@@ -10901,6 +10890,7 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
   let sT = 0, sTok = 0, probeTok = 0, rcT = 0
   let lrcEl = null, lrc = null, lrcFor = '', lrcI = null, lrcTok = 0
   const lrcCache = new Map()
+  const localUrls = new Set()
   const mem = { edit: false, sm: 'ne' }                   // sm：搜索框搜网易云（ne）还是搜收藏（fav）
   const rc = { mode: 'fav', open: false, busy: false }     // 小票：fav 收藏 / ne 网易云结果 / cv 换封面
   const pts = new Map()
@@ -10923,7 +10913,7 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
         <div class="meta"><b class="tt"></b><span class="ar"></span></div>
         <div class="prog" data-mu="seek"><i></i></div><div class="tm"><span class="a">0:00</span><span class="b">0:00</span></div>
         <div class="ctl"><button type="button" data-mu="mode"></button><button type="button" data-mu="prev" title="上一首"><i class="fa-solid fa-backward-step"></i></button><button type="button" class="pp" data-mu="play"></button><button type="button" data-mu="next" title="下一首"><i class="fa-solid fa-forward-step"></i></button><button type="button" class="gear" data-mu="gear" title="换封面"><i class="fa-solid fa-gear"></i></button></div>
-        <div class="sq"><button type="button" class="sm" data-mu="sm"></button><input type="search" class="tsl-sq" data-sq autocomplete="off"></div>
+        <div class="sq"><button type="button" class="sm" data-mu="sm"></button><input type="search" class="tsl-sq" data-sq autocomplete="off"><button type="button" class="local" data-mu="local" title="选择本地音乐"><i class="fa-solid fa-folder-open"></i></button><input type="file" accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav,.aac" data-local-file hidden></div>
       </div>
       <div class="tsl-rcpt"><div class="in"><div class="paper"></div></div></div>
     </div>`
@@ -10950,7 +10940,7 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     const ne = mem.sm === 'ne'
     b.innerHTML = `<i class="fa-solid ${ne ? 'fa-magnifying-glass' : 'fa-heart'}"></i>`
     b.title = ne ? '现在搜网易云，点一下改成搜收藏' : '现在搜收藏，点一下改成搜网易云'
-    q.placeholder = ne ? '搜网易云，或粘贴网易云 / mp3 链接' : '在收藏里搜'
+    q.placeholder = ne ? '搜网易云、网页链接或服务器相对路径' : '在收藏里搜'
   }
   function onTime() {
     paintLrc(false)
@@ -11116,7 +11106,24 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     rc.mode = 'ne'; rc.busy = true; rc.open = true; rcRender()
     let list = []
     const ne = /^\d{5,}$/.test(q) ? [0, q] : (/163\.com/.test(q) ? q.match(/[?&]id=(\d+)|\/song\/(\d+)/) : null)
-    if (/^https?:\/\/\S+\.(mp3|m4a|flac|ogg|wav|aac)(\?\S*)?$/i.test(q)) {
+    let localUrl = ''
+    let webUrl = ''
+    if (/^file:\/\/\//i.test(q)) {
+      localUrl = q
+    } else if (/^([A-Za-z]:[\\/]|\/)/.test(q)) {
+      const path = q.replace(/\\/g, '/')
+      if (/^[A-Za-z]:\//.test(path)) localUrl = 'file:///'.concat(path)
+      else webUrl = path
+    } else if (/^(?:\.\/|scripts\/|extensions\/)/i.test(q)) {
+      webUrl = new URL(q, W.location.href).href
+    }
+    if (localUrl && /\.(mp3|m4a|flac|ogg|wav|aac)(\?.*)?$/i.test(localUrl)) {
+      let name = localUrl.split('?')[0].split('/').pop(); try { name = decodeURIComponent(name) } catch (e) {}
+      list = [{ src: 'url', url: localUrl, title: name.replace(/\.\w+$/, '') || '本地歌曲', artist: '本地文件', cover: '' }]
+    } else if (webUrl && /\.(mp3|m4a|flac|ogg|wav|aac)(\?.*)?$/i.test(webUrl)) {
+      let name = webUrl.split('?')[0].split('/').pop(); try { name = decodeURIComponent(name) } catch (e) {}
+      list = [{ src: 'url', url: webUrl, title: name.replace(/\.\w+$/, '') || '服务器歌曲', artist: '服务器文件', cover: '' }]
+    } else if (/^https?:\/\/\S+\.(mp3|m4a|flac|ogg|wav|aac)(\?\S*)?$/i.test(q)) {
       let name = q.split('?')[0].split('/').pop(); try { name = decodeURIComponent(name) } catch (e) {}
       list = [{ src: 'url', url: q, title: name.replace(/\.\w+$/, '') || '链接歌曲', artist: '链接', cover: '' }]
     } else if (ne) {
@@ -11369,6 +11376,7 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
       else if (a === 'mode') cycleMode()
       else if (a === 'gear') cvOpen()
       else if (a === 'sm') switchSm()
+      else if (a === 'local') $('[data-local-file]', side)?.click()
       else if (a === 'lrc') lrcToggle()
       else if (a === 'lrc-') lrcSize(-1)
       else if (a === 'lrc+') lrcSize(1)
@@ -11392,6 +11400,19 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
   function onMuChange(e) {
     const t = e.target
     if (t.matches('[data-cv-file]') && t.files && t.files[0]) { const r = new FileReader(); r.onload = () => startCrop(r.result); r.readAsDataURL(t.files[0]) }
+    if (t.matches('[data-local-file]') && t.files && t.files[0]) {
+      const file = t.files[0]
+      const url = URL.createObjectURL(file)
+      localUrls.add(url)
+      let name = file.name || '本地音乐'
+      name = name.replace(/\.[^.]+$/, '')
+      const song = { src: 'url', url, title: name || '本地音乐', artist: '本地文件', cover: '' }
+      results = [song]
+      rc.mode = 'ne'; rc.busy = false; rc.open = true
+      rcRender(); rcScroll()
+      playSong(song)
+      t.value = ''
+    }
   }
   function onMuKey(e) {
     if (!e.target.matches('input')) return
@@ -11498,6 +11519,8 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     clearTimeout(sT); clearTimeout(rcT); probeTok++; sTok++; lrcTok++
     AU.forEach(([k, f]) => audio.removeEventListener(k, f))
     try { audio.pause(); audio.removeAttribute('src'); audio.load() } catch (e) {}
+    for (const u of localUrls) { try { URL.revokeObjectURL(u) } catch (e) {} }
+    localUrls.clear()
     if (lrcEl) { lrcEl.remove(); lrcEl = null }
     crop = null; pts.clear(); drag = null; seek = null
   }
