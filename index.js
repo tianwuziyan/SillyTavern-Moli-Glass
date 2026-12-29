@@ -10436,6 +10436,7 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
   // ==================== 3. 侧边栏框架 ====================
   // ---------- 3.1 状态 ----------
   let btn = null, scrim = null, dim = null, side = null, pg = null, card = null, bondEl = null, mo = null
+  let leftOutsidePointer = null
   let cfHost = null, cfFn = null
   // 最近聊天：刷新后默认展开；手动收起后，这次打开期间保持收起
   const memL = { rec: true }
@@ -12137,7 +12138,14 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     D.body.append(scrim, side, dim, pg, card, bondEl, impFile, ioEl, ioFile, btn)
     build(); syncLeft(); musicBind(); bondBind(); musicShow()
     btn.addEventListener('click', onBtn)
-    scrim.addEventListener('click', () => openLeft(false))
+    leftOutsidePointer = e => {
+      if (!root.classList.contains('tsl-open') || !side) return
+      const t = e.target
+      if (side.contains(t)) return
+      if (t.closest && t.closest('#tsl-btn')) return
+      openLeft(false)
+    }
+    D.addEventListener('pointerdown', leftOutsidePointer, true)
     dim.addEventListener('click', () => { cardClose(); bondClose() })
     side.addEventListener('click', onSide)
     pg.addEventListener('click', onPg); pg.addEventListener('input', onPg); pg.addEventListener('keydown', onPg)
@@ -12161,6 +12169,8 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
   // ---------- 10.2 卸下 ----------
   function destroy() {
     clearTimeout(qT); clearTimeout(hitT); clearTimeout(lpT); recTok++
+    if (leftOutsidePointer) D.removeEventListener('pointerdown', leftOutsidePointer, true)
+    leftOutsidePointer = null
     if (mo) { mo.disconnect(); mo = null }
     unmark()
     try { musicDestroy() } catch (e) {}
