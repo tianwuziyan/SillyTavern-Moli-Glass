@@ -12137,16 +12137,7 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     D.body.append(scrim, side, dim, pg, card, bondEl, impFile, ioEl, ioFile, btn)
     build(); syncLeft(); musicBind(); bondBind(); musicShow()
     btn.addEventListener('click', onBtn)
-    fOn(D, 'pointerdown', e => {
-      const t = e.target
-      if (!t) return
-      if (t.closest && t.closest('#tsl-btn')) return
-      if (isOn(pg) && !(t.closest && t.closest('#tsl-pg'))) return void pgOpen(false)
-      if (isOn(card) && !(t.closest && t.closest('#tsl-card'))) return void cardClose()
-      if (isOn(bondEl) && !(t.closest && t.closest('#tsl-bond'))) return void bondClose()
-      if (!root.classList.contains('tsl-open') || (t.closest && t.closest('#tsl-side'))) return
-      openLeft(false)
-    }, true)
+    scrim.addEventListener('click', () => openLeft(false))
     dim.addEventListener('click', () => { cardClose(); bondClose() })
     side.addEventListener('click', onSide)
     pg.addEventListener('click', onPg); pg.addEventListener('input', onPg); pg.addEventListener('keydown', onPg)
