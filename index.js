@@ -12137,7 +12137,7 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     D.body.append(scrim, side, dim, pg, card, bondEl, impFile, ioEl, ioFile, btn)
     build(); syncLeft(); musicBind(); bondBind(); musicShow()
     btn.addEventListener('click', onBtn)
-    scrim.addEventListener('click', () => openLeft(false))
+    scrim.addEventListener('pointerdown', () => openLeft(false))
     dim.addEventListener('click', () => { cardClose(); bondClose() })
     side.addEventListener('click', onSide)
     pg.addEventListener('click', onPg); pg.addEventListener('input', onPg); pg.addEventListener('keydown', onPg)
