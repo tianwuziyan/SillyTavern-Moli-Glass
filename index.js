@@ -671,30 +671,22 @@ html.ts-on #top-settings-holder{height:0!important;min-height:0!important;paddin
 html.ts-on #top-settings-holder>*>.drawer-toggle{display:none!important}
 html.ts-on #top-settings-holder>.ts-hide{position:absolute!important;width:0!important;height:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
 html.ts-on #sheld{top:0!important;height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important}
-html.ts-on body #top-settings-holder .drawer-content{z-index:4050!important;top:0!important;bottom:auto!important;margin:0!important;height:auto!important;max-height:calc(100dvh - 20px)!important;
+html.ts-on:not(.ts-native-menu) body #top-settings-holder .drawer-content{z-index:4050!important;top:0!important;bottom:auto!important;margin:0!important;height:auto!important;max-height:calc(100dvh - 20px)!important;
   padding:calc(env(safe-area-inset-top,0px) + 48px) var(--ts-mx) 0!important;background:rgba(var(--ts-bg-rgb),var(--ts-pa))!important;opacity:1!important;
   backdrop-filter:blur(var(--ts-pop-blur,0px))!important;-webkit-backdrop-filter:blur(var(--ts-pop-blur,0px))!important;
   border:none!important;border-radius:0 0 20px 20px!important;box-shadow:0 20px 48px -6px var(--ts-shadow3)!important;
   --mainFontSize:var(--ts-fi);font-size:var(--ts-fi)!important}
-html.ts-on body #top-settings-holder .drawer-content:not(#left-nav-panel):not(#right-nav-panel){overflow-y:auto!important}
-html.ts-on body #top-settings-holder :is(#left-nav-panel,#right-nav-panel){height:calc(100dvh - 20px)!important}
-html.ts-on body #top-settings-holder :is(#left-nav-panel,#right-nav-panel):not(.pinnedOpen){position:fixed!important;left:0!important;right:0!important;
+html.ts-on:not(.ts-native-menu) body #top-settings-holder .drawer-content:not(#left-nav-panel):not(#right-nav-panel){overflow-y:auto!important}
+html.ts-on:not(.ts-native-menu) body #top-settings-holder :is(#left-nav-panel,#right-nav-panel){height:calc(100dvh - 20px)!important}
+html.ts-on:not(.ts-native-menu) body #top-settings-holder :is(#left-nav-panel,#right-nav-panel):not(.pinnedOpen){position:fixed!important;left:0!important;right:0!important;
   width:var(--sheldWidth)!important;min-width:0!important;max-width:100vw!important;border-left:none!important;border-right:none!important}
-html.ts-on body #top-settings-holder .drawer-content::after{content:'';display:block;position:sticky;bottom:0;left:0;right:0;flex:none;height:var(--ts-fade-h);
+html.ts-on:not(.ts-native-menu) body #top-settings-holder .drawer-content::after{content:'';display:block;position:sticky;bottom:0;left:0;right:0;flex:none;height:var(--ts-fade-h);
   margin:0 calc(-1 * var(--ts-mx));z-index:60;pointer-events:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   background:linear-gradient(0deg,rgba(var(--ts-bg-rgb),var(--ts-pa)),rgba(var(--ts-bg-rgb),0));
   -webkit-mask-image:linear-gradient(0deg,#000 35%,transparent);mask-image:linear-gradient(0deg,#000 35%,transparent)}
-html.ts-on body #top-settings-holder :is(#left-nav-panel,#right-nav-panel)::after{position:absolute;margin:0}
-html.ts-on body #top-settings-holder .drawer-content.openDrawer:not(.pinnedOpen){animation:tsDown .3s cubic-bezier(.2,.8,.2,1) both}
-html.ts-on body #top-settings-holder .drawer-content.ts-closing{display:block!important;pointer-events:none!important;animation:tsUp .24s cubic-bezier(.4,0,1,1) both!important}
-/* 原生世界书窗口：调用原生菜单栏时恢复居中宽窗，不继承侧边栏抽屉的左侧全宽定位 */
-html.ts-on body #top-settings-holder .ts-native-wi{
-  position:fixed!important;left:50%!important;right:auto!important;top:calc(env(safe-area-inset-top,0px) + 20px)!important;
-  width:min(calc(100vw - 32px),900px)!important;max-width:900px!important;height:calc(100dvh - 40px - env(safe-area-inset-top,0px))!important;
-  max-height:calc(100dvh - 40px - env(safe-area-inset-top,0px))!important;margin:0!important;
-  transform:translateX(-50%)!important;border-radius:20px!important;animation:none!important}
-html.ts-on body #top-settings-holder #WorldInfo.drawer-content.ts-native-wi{
-  left:50%!important;right:auto!important;margin:0!important;transform:translateX(-50%)!important}
+html.ts-on:not(.ts-native-menu) body #top-settings-holder :is(#left-nav-panel,#right-nav-panel)::after{position:absolute;margin:0}
+html.ts-on:not(.ts-native-menu) body #top-settings-holder .drawer-content.openDrawer:not(.pinnedOpen){animation:tsDown .3s cubic-bezier(.2,.8,.2,1) both}
+html.ts-on:not(.ts-native-menu) body #top-settings-holder .drawer-content.ts-closing{display:block!important;pointer-events:none!important;animation:tsUp .24s cubic-bezier(.4,0,1,1) both!important}
 
 /* ===== 2.3 聊天区：边距、气泡透明度 / 模糊 / 字号、主题色、上下边缘的毛玻璃 ===== */
 html.ts-on body #chat{position:relative;z-index:1;background-color:transparent!important;padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important;padding-left:var(--ts-mes-mx,12px)!important;padding-right:var(--ts-mes-mx,12px)!important}
@@ -2495,7 +2487,6 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       const el = r.target
       if (!el.classList || !el.classList.contains('drawer-content')) continue
       const open = el.classList.contains('openDrawer'), was = /\bopenDrawer\b/.test(r.oldValue || '')
-      if (!open && el.classList.contains('ts-native-wi')) el.classList.remove('ts-native-wi')
       if (open && el.classList.contains('ts-closing')) { clearTimeout(el.__tsT); el.classList.remove('ts-closing'); continue }
       if (was && !open && !el.classList.contains('pinnedOpen')) {
         el.classList.add('ts-closing')
@@ -4644,15 +4635,6 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     const target = clickOf(box)
     if (target && target.isConnected) {
       target.click()
-      if (k === 'wi') {
-        W.requestAnimationFrame(() => {
-          const panel = box.querySelector('.drawer-content')
-            || box.closest('.drawer-content')
-            || $('#WorldInfo')
-          if (panel) panel.classList.add('ts-native-wi')
-          if (box !== panel) box.classList.add('ts-native-wi')
-        })
-      }
       return true
     }
     return false
@@ -9902,7 +9884,6 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     side = btn = scrim = nav = edgeT = edgeB = navU = navD = null
     $$('#top-settings-holder > .ts-hide').forEach(el => el.classList.remove('ts-hide'))
     $$('#top-settings-holder .ts-closing').forEach(el => el.classList.remove('ts-closing'))
-    $$('#top-settings-holder .ts-native-wi').forEach(el => el.classList.remove('ts-native-wi'))
     root.classList.remove('ts-on', 'ts-open', 'ts-sclose', 'ts-snt', 'ts-ly', 'ts-night', 'ts-day', 'ts-cardbg', 'ts-nobtn', 'ts-nonav', 'ts-navoff', 'ts-morph', 'tsx-img', 'ts-native-menu')
     for (const p of ['--ts-mes-a', '--ts-mes-blur', '--ts-mes-fs', '--ts-mes-mx', '--ts-pop-a', '--ts-pop-blur', '--ts-pop-fs', '--ts-pop-mx', '--ts-cardbg', '--ts-cbz', '--ts-cbp', '--ts-cbf', '--ts-in-h', '--ts-vh', '--tsx-shd', '--tsx-shn']) root.style.removeProperty(p)
   }
