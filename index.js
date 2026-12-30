@@ -1404,8 +1404,8 @@ html.tsm-on.ts-native-menu #leftSendForm #tsm-plus{display:none!important}
 #tsm-plus.on i{transform:rotate(45deg)}
 /* 手机上折叠输入助手和快速回复时保留占位，避免展开时按钮跳位 */
 @media (hover:none), (pointer:coarse) {
-  html.tsm-on:not(.tsm-qr) body #send_form #qr--bar {
-    visibility:hidden!important;opacity:0!important;pointer-events:none!important
+  html.tsm-on:not(.tsm-qr) body #send_form #qr--bar:has(#input_helper_toolbar) {
+    display:none!important
   }
   html.tsm-on.tsm-qr body #send_form #qr--bar:has(#input_helper_toolbar) {
     transition:none!important
