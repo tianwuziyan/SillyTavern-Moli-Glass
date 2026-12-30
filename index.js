@@ -10268,6 +10268,9 @@ html.tsl-open #tsl-side{transform:none!important}
   display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 #tsl-side .cv button.sm{flex:none;padding:8px 14px!important}
 #tsl-side .cv button.pri{background:var(--ts-accent)!important;border-color:var(--ts-accent)!important;color:var(--ts-on-accent)!important;font-weight:600}
+#tsl-side .cv .auto{justify-content:space-between;padding:4px 2px;color:var(--ts-text2,var(--notes-text-primary));font-size:calc(13px * var(--tsl-f))}
+#tsl-side .cv input[data-cv-auto]{flex:none!important;width:18px!important;height:18px!important;margin:0!important;accent-color:var(--ts-accent)}
+#tsl-side .cv .hint.auto-hint{margin-top:-4px;text-align:left;color:var(--notes-text-tertiary)}
 #tsl-side .crop{position:relative;width:200px;height:200px;margin:0 auto;border-radius:12px;overflow:hidden;touch-action:none;cursor:grab;background:#000}
 #tsl-side .crop img{position:absolute;left:0;top:0;max-width:none!important;max-height:none!important;user-select:none;-webkit-user-select:none;pointer-events:none}
 #tsl-side .cv .hint{text-align:center;font-size:calc(11px * var(--tsl-f));color:var(--notes-text-tertiary)}
@@ -10888,8 +10891,9 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
 
   // ---------- 7.2 状态 ----------
   let cur = null, srcs = [], srcI = 0, checking = false, trialSrc = null, results = [], drag = null, crop = null, seek = null
-  let sT = 0, sTok = 0, probeTok = 0, rcT = 0
+  let sT = 0, sTok = 0, probeTok = 0, rcT = 0, autoT = 0
   let lrcEl = null, lrc = null, lrcFor = '', lrcI = null, lrcTok = 0
+  let autoAttempted = false, autoPending = false, autoGestureAdded = false
   const lrcCache = new Map()
   const localUrls = new Set()
   const mem = { edit: false, sm: 'ne' }                   // sm：搜索框搜网易云（ne）还是搜收藏（fav）
@@ -11243,7 +11247,36 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     toast(MODES[d.mode][1]); renderNow()
   }
   function onEnd() { if (md().mode === 'one') { audio.currentTime = 0; play(); return } step(1) }
-  const onState = () => { renderNow(); setMeta() }
+  function clearAutoPending() {
+    if (autoGestureAdded) D.removeEventListener('pointerdown', onAutoGesture)
+    autoPending = false
+    autoGestureAdded = false
+  }
+  function onAutoGesture() {
+    if (!autoPending) return
+    clearAutoPending()
+    if (md().autoPlay && cur && audio.paused) play()
+  }
+  function tryAutoPlay() {
+    if (autoAttempted) return
+    autoAttempted = true
+    const d = md()
+    if (!d.autoPlay) return
+    let s = d.last || d.fav[0] || null
+    if (s && s.src === 'url' && /^blob:/i.test(String(s.url || ''))) s = d.fav.find(x => !(x.src === 'url' && /^blob:/i.test(String(x.url || '')))) || null
+    if (!s) return
+    playSong(s)
+    clearTimeout(autoT)
+    autoT = setTimeout(() => {
+      if (!audio.paused) return
+      autoPending = true
+      if (!autoGestureAdded) {
+        autoGestureAdded = true
+        D.addEventListener('pointerdown', onAutoGesture, { once: true, passive: true })
+      }
+    }, 500)
+  }
+  function onState() { clearAutoPending(); renderNow(); setMeta() }
   // 手机锁屏界面上的暂停和切歌
   function setMeta() {
     try {
@@ -11296,8 +11329,11 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
   function cvOpen() {
     if (rc.mode === 'cv') return cvClose()
     rc.mode = 'cv'; rc.open = true; crop = null; pts.clear()
+    const d = md()
     cvPaint(`<div class="row"><button type="button" class="pri" data-cv="up"><i class="fa-solid fa-upload"></i>上传图片</button><button type="button" data-cv="reset">恢复默认</button></div>
       <div class="row"><input type="text" data-cv-url placeholder="或者填图片链接"><button type="button" class="sm" data-cv="url">使用</button></div>
+      <label class="row auto"><span>进入酒馆后自动播放</span><input type="checkbox" data-cv-auto${d.autoPlay ? ' checked' : ''}></label>
+      <div class="hint auto-hint">受浏览器策略限制，首次访问可能需要点击一次</div>
       <input type="file" accept="image/*" data-cv-file hidden>`)
     rcScroll()
   }
@@ -11401,6 +11437,12 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
   function onMuChange(e) {
     const t = e.target
     if (t.matches('[data-cv-file]') && t.files && t.files[0]) { const r = new FileReader(); r.onload = () => startCrop(r.result); r.readAsDataURL(t.files[0]) }
+    if (t.matches('[data-cv-auto]')) {
+      const d = md()
+      d.autoPlay = t.checked
+      save()
+      toast(d.autoPlay ? '已开启进入酒馆自动播放' : '已关闭进入酒馆自动播放', d.autoPlay ? 'success' : 'info')
+    }
     if (t.matches('[data-local-file]') && t.files && t.files[0]) {
       const file = t.files[0]
       const url = URL.createObjectURL(file)
@@ -11515,9 +11557,13 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     side.addEventListener('pointercancel', onUp)
     side.addEventListener('wheel', onWheel, { passive: false })
     AU.forEach(([k, f]) => audio.addEventListener(k, f))
+    autoAttempted = false
+    clearTimeout(autoT)
+    autoT = setTimeout(tryAutoPlay, 800)
   }
   function musicDestroy() {
-    clearTimeout(sT); clearTimeout(rcT); probeTok++; sTok++; lrcTok++
+    clearTimeout(sT); clearTimeout(rcT); clearTimeout(autoT); probeTok++; sTok++; lrcTok++
+    clearAutoPending()
     AU.forEach(([k, f]) => audio.removeEventListener(k, f))
     try { audio.pause(); audio.removeAttribute('src'); audio.load() } catch (e) {}
     for (const u of localUrls) { try { URL.revokeObjectURL(u) } catch (e) {} }
