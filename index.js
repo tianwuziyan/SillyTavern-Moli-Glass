@@ -687,6 +687,14 @@ html.ts-on body #top-settings-holder .drawer-content::after{content:'';display:b
 html.ts-on body #top-settings-holder :is(#left-nav-panel,#right-nav-panel)::after{position:absolute;margin:0}
 html.ts-on body #top-settings-holder .drawer-content.openDrawer:not(.pinnedOpen){animation:tsDown .3s cubic-bezier(.2,.8,.2,1) both}
 html.ts-on body #top-settings-holder .drawer-content.ts-closing{display:block!important;pointer-events:none!important;animation:tsUp .24s cubic-bezier(.4,0,1,1) both!important}
+/* 原生世界书窗口：调用原生菜单栏时恢复居中宽窗，不继承侧边栏抽屉的左侧全宽定位 */
+html.ts-on body #top-settings-holder .ts-native-wi{
+  position:fixed!important;left:50%!important;right:auto!important;top:calc(env(safe-area-inset-top,0px) + 20px)!important;
+  width:min(calc(100vw - 32px),900px)!important;max-width:900px!important;height:calc(100dvh - 40px - env(safe-area-inset-top,0px))!important;
+  max-height:calc(100dvh - 40px - env(safe-area-inset-top,0px))!important;margin:0!important;
+  transform:translateX(-50%)!important;border-radius:20px!important;animation:none!important}
+html.ts-on body #top-settings-holder #WorldInfo.drawer-content.ts-native-wi{
+  left:50%!important;right:auto!important;margin:0!important;transform:translateX(-50%)!important}
 
 /* ===== 2.3 聊天区：边距、气泡透明度 / 模糊 / 字号、主题色、上下边缘的毛玻璃 ===== */
 html.ts-on body #chat{position:relative;z-index:1;background-color:transparent!important;padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important;padding-left:var(--ts-mes-mx,12px)!important;padding-right:var(--ts-mes-mx,12px)!important}
@@ -1387,7 +1395,13 @@ html.tsm-multi #tsm-bar{display:flex}
   color:var(--ts-text2)!important;font:400 var(--ts-fi)/1.4 var(--font-main)!important}
 #tsm-bar button.bad{color:#e06666!important}
 #tsm-bar button i{margin-right:4px}
-/* 保留酒馆原生的菜单栏和魔法棒，不用皮肤自带的合并排序按钮替代它们 */
+/* 原生菜单栏模式：保留酒馆原生的菜单栏和魔法棒；皮肤模式恢复原作者的合并加号展开栏 */
+html.tsm-on:not(.ts-native-menu) #leftSendForm :is(#options_button,#extensionsMenuButton){display:none!important}
+html.tsm-on:not(.ts-native-menu) #leftSendForm #tsm-plus{flex:none;box-sizing:border-box;width:var(--bottomFormBlockSize,28px);height:var(--bottomFormBlockSize,28px);margin:0!important;padding:0!important;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ts-accent);font-size:var(--bottomFormIconSize,17px)}
+html.tsm-on.ts-native-menu #leftSendForm #tsm-plus{display:none!important}
+#tsm-plus i{transition:transform .25s ease}
+#tsm-plus.on i{transform:rotate(45deg)}
 /* 手机上折叠输入助手和快速回复时保留占位，避免展开时按钮跳位 */
 @media (hover:none), (pointer:coarse) {
   html.tsm-on:not(.tsm-qr) body #send_form #qr--bar {
@@ -2313,6 +2327,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     if (k === 'set') {
       const s = S()
       return `<div class="ts-item${openMem.set ? ' op' : ''}"><div class="ts-head" data-nop="1">${SET_ICO}<div class="ts-txt"><div class="ts-lab">设置</div></div>${FOLD}</div><div class="ts-extra" data-ex="set">
+        ${setLine('调用原生菜单栏', 'nativeMenu', !!s.nativeMenu)}
         ${setLine('隐藏角落按钮', 'nobtn', !!s.nobtn)}
         ${setLine('隐藏回顶回底按钮', 'nonav', !!s.nonav)}
         ${setLine('关闭回顶回底', 'navoff', !!s.navoff)}
@@ -2480,6 +2495,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       const el = r.target
       if (!el.classList || !el.classList.contains('drawer-content')) continue
       const open = el.classList.contains('openDrawer'), was = /\bopenDrawer\b/.test(r.oldValue || '')
+      if (!open && el.classList.contains('ts-native-wi')) el.classList.remove('ts-native-wi')
       if (open && el.classList.contains('ts-closing')) { clearTimeout(el.__tsT); el.classList.remove('ts-closing'); continue }
       if (was && !open && !el.classList.contains('pinnedOpen')) {
         el.classList.add('ts-closing')
@@ -4616,6 +4632,37 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   // ==================== 14. 侧边栏的点击和开关 ====================
   // ---------- 14.1 点哪一行打开什么：后面各章往 OPEN 里登记；没登记的打开酒馆原来的面板 ----------
   const OPEN = {}
+  function openNativeMenu(k) {
+    const box = boxes && boxes[k]
+      ? boxes[k]
+      : (() => {
+          const sels = ITEMS[k] && ITEMS[k].sel
+          return sels ? findBox(sels) : null
+        })()
+    if (!box) return false
+    openSide(false)
+    const target = clickOf(box)
+    if (target && target.isConnected) {
+      target.click()
+      if (k === 'wi') {
+        W.requestAnimationFrame(() => {
+          const panel = box.querySelector('.drawer-content')
+            || box.closest('.drawer-content')
+            || $('#WorldInfo')
+          if (panel) panel.classList.add('ts-native-wi')
+          if (box !== panel) box.classList.add('ts-native-wi')
+        })
+      }
+      return true
+    }
+    return false
+  }
+  function useNativeMenu(k) {
+    if (!S().nativeMenu) return false
+    if (openNativeMenu(k)) return true
+    toast('酒馆原生菜单尚未就绪，请稍后重试', 'warning')
+    return true
+  }
   function onClick(e) {
     const t = e.target
 
@@ -4654,6 +4701,13 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       return
     }
     if (['nobtn', 'nonav', 'navoff'].includes(a)) { s[a] = t.checked; save(); applyFlags(); return layoutLater() }
+    if (a === 'nativeMenu') {
+      s.nativeMenu = t.checked
+      save()
+      bottomSync()
+      toast(t.checked ? '已开启：右侧栏入口将调用酒馆原生菜单栏' : '已关闭：右侧栏入口恢复皮肤页面', 'info')
+      return
+    }
     if (a === 'auto') { s.autoRecent = t.checked; return save() }
     // 三个锁定（见 9.4）：打开「锁定聊天记录配置」时，先把当前聊天的设置记下来
     if (['lockApi', 'lockPre', 'lockChat'].includes(a)) { s[a] = t.checked; save(); if (a === 'lockChat' && t.checked) lcSoon(); return }
@@ -6036,7 +6090,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       later()
     },
   }
-  OPEN.char = () => pgOpen('char')
+  OPEN.char = () => useNativeMenu('char') || pgOpen('char')
 
   // ==================== 19. 用户：列表和编辑页 ====================
   // ---------- 19.1 用户人设：读取和操作。备注用酒馆人设的「标题」；标签和置顶由脚本自己记 ----------
@@ -6182,7 +6236,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       await psRefresh(); later()
     },
   }
-  OPEN.user = () => pgOpen('user')
+  OPEN.user = () => useNativeMenu('user') || pgOpen('user')
 
   // ==================== 20. API：列表和编辑页 ====================
   // ---------- 20.1 数据：配置下面挂模型，每个模型一个标签；旧「API 快切」的方案第一次运行时搬过来（旧数据不删） ----------
@@ -6256,7 +6310,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   let importingApis = false
   async function importSavedApis() {
     const context = ctx()
-    if (!context?.extensionSettings || importingApis) return
+    if (!context?.extensionSettings || importingApis || apSwitching) return
     importingApis = true
     try {
       const data = apData()
@@ -6264,8 +6318,13 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       const manager = context.extensionSettings.connectionManager || {}
       const profiles = Array.isArray(manager.profiles) ? manager.profiles : []
       const current = apNow()
+      const seen = new Set(data.importedSources || [])
+      const initialSize = seen.size
       const clean = value => typeof value === 'string' && !/^<(None|Empty)>$/i.test(value) ? value.trim() : ''
       const endpoint = value => clean(value).replace(/\/+$/, '')
+      const identity = item => JSON.stringify([item.src, endpoint(item.url), item.model])
+      const activeKey = current.src && current.model ? await secId(current.src) : ''
+      const sameConnection = item => identity(item) === identity(current)
       let proxies = context.proxies || settings.proxies || []
       if (profiles.some(p => clean(p?.proxy)) && !proxies.length) {
         try {
@@ -6274,19 +6333,32 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
         } catch { proxies = [] }
       }
       if (!live || data !== S().api) return
-
-      const next = []
-      const optionProfileId = new Map()
-      const nativeSelect = $('#connection_profiles')
-      if (nativeSelect) {
-        for (const option of nativeSelect.options) {
-          const name = clean(option.textContent)
-          if (name && option.value) optionProfileId.set(name, String(option.value))
+      function add(item, source) {
+        if (!item.src || (item.src === 'custom' && !item.url)) return
+        if (!AP_SRC.some(([key]) => key === item.src)) return
+        const key = source || 'connection:' + identity(item)
+        if (seen.has(key)) return
+        const secretId = /^[\w-]+$/.test(item.secretId || '') ? item.secretId : ''
+        const duplicate = data.list.find(c => c.src === item.src && endpoint(c.url) === endpoint(item.url)
+          && (!secretId || c.secretId === secretId) && (!item.model || c.models.some(m => m.name === item.model)))
+        seen.add(key)
+        seen.add('connection:' + identity(item))
+        if (duplicate) return
+        const models = []
+        if (item.model) {
+          const model = { id: uid(), name: item.model, tag: null }
+          if (!data.tags.some(tag => tagHit(tag, item.model))) {
+            const tag = /gpt|^o[134](-|$)/i.test(item.model) ? 'OpenAI' : srcName(item.src)
+            if (!data.tags.includes(tag)) data.tags.push(tag)
+            model.tag = tag
+          }
+          models.push(model)
         }
+        const id = uid()
+        data.list.push({ id, name: item.name || apHost(item.url) || srcName(item.src),
+          src: item.src, url: item.url, secretId, models, unbound: !!item.unbound, ts: Date.now(), proxyName: item.proxyName || '' })
+        if (sameConnection(item)) apOpen[id] = 1
       }
-      const activeProfileId = clean(manager.selectedProfile)
-      const used = new Set()
-
       for (const p of profiles) {
         if (!p || p.mode === 'tc') continue
         const snapshot = p['custom-connection']
@@ -6300,69 +6372,23 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
         const credential = snapshot?.credential
         if (credential?.endpoint && endpoint(credential.endpoint) !== endpoint(url)) continue
         if (credential?.key && credential.key !== secKey(src)) continue
-        const name = clean(p.name) || apHost(url) || srcName(src)
-        const profileId = clean(p.id) || optionProfileId.get(name) || ''
-        used.add(profileId || name)
-        const models = model ? [{ id: uid(), name: model, tag: null }] : []
-        next.push({
-          id: uid(),
-          name,
-          src,
-          url,
-          proxyName: proxy?.name || '',
-          profileId,
-          secretId: clean(credential?.id || p['secret-id'] || p.secretId),
-          unbound: false,
-          models,
-          ts: Date.now(),
-        })
+        const item = { src, model, url, name: clean(p.name), proxyName: proxy?.name,
+          secretId: clean(credential?.id || p['secret-id'] || p.secretId) }
+        if (!item.secretId && sameConnection(item) && (!manager.selectedProfile || manager.selectedProfile === p.id)) item.secretId = activeKey
+        item.unbound = !item.secretId && !sameConnection(item) && credential?.mode !== 'none'
+        add(item, 'profile:' + (p.id || p.name || identity(item)))
       }
-
-      if (nativeSelect) {
-        for (const option of nativeSelect.options) {
-          const name = clean(option.textContent)
-          const profileId = clean(option.value)
-          if (!name || !profileId || used.has(profileId) || used.has(name)) continue
-          used.add(profileId)
-          next.push({
-            id: uid(),
-            name,
-            src: '',
-            url: '',
-            proxyName: '',
-            profileId,
-            secretId: '',
-            unbound: false,
-            models: [],
-            ts: Date.now(),
-          })
+      if (data.native?.model && !sameConnection(data.native)) add(data.native)
+      if (current.model && !apSelected(data, current)) add({ ...current, secretId: activeKey })
+      if (settings.custom_url && settings.custom_model && current.src !== 'custom') {
+        const stored = { src: 'custom', url: settings.custom_url, model: settings.custom_model }
+        if (!seen.has('connection:' + identity(stored))) {
+          stored.secretId = await secId('custom')
+          if (stored.secretId) add(stored)
         }
       }
-
-      if (!next.length && current.src) {
-        const name = apHost(current.url) || srcName(current.src)
-        next.push({
-          id: uid(),
-          name,
-          src: current.src,
-          url: current.url,
-          proxyName: '',
-          profileId: '',
-          secretId: '',
-          unbound: false,
-          models: current.model ? [{ id: uid(), name: current.model, tag: null }] : [],
-          ts: Date.now(),
-        })
-      }
-
-      const nativeSig = list => JSON.stringify((list || []).map(c =>
-        [c.profileId || '', c.name || '', c.src || '', c.url || '',
-          (c.models || []).map(m => m.name)]
-      ))
-      const changed = nativeSig(data.list) !== nativeSig(next)
-      if (changed) {
-        data.list = next
-        data.importedSources = next.map(c => c.profileId || c.name)
+      if (seen.size !== initialSize) {
+        data.importedSources = [...seen]
         save()
         if (pgK === 'api' && lyOn(pgEl()) && !pgMulti) { pgTagbar(); pgList() }
         later()
@@ -6487,8 +6513,31 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     const button = $('#sys-settings-button') || $('#API-status-top') || $('#rm_api_block')
     if (button) clickOf(button).click()
   }
-  function apUse(c, m) {
-    openNativeApi()
+  let apSwitching = false
+  async function apUse(c, m) {
+    if (S().nativeMenu) return openNativeApi()
+    if (apSwitching || bindingSecret || peSt?.fetching) return
+    apSwitching = true
+    try {
+      if (c.unbound && !c.secretId && !await chooseSavedSecret(c, false)) return
+      if (($('#main_api') || {}).value !== 'openai') { apSet('#main_api', 'openai'); await wait(200) }
+      if (($('#chat_completion_source') || {}).value !== c.src) { apSet('#chat_completion_source', c.src); await wait(300) }
+      if (c.src === 'custom') apSet('#custom_api_url_text', c.url || '', 'input')
+      else if (c.proxyName && [...($('#openai_proxy_preset')?.options || [])].some(o => o.value === c.proxyName)) {
+        apSet('#openai_proxy_preset', c.proxyName)
+      } else if ($('#openai_reverse_proxy')) apSet('#openai_reverse_proxy', c.url || '', 'input')
+      if (c.src !== 'custom') apSet(apModelSel(c.src), m.name, 'change')
+      else apSet(apModelSel(c.src), m.name, 'input')
+      await secUse(c.src, c.secretId)
+      await wait(150)
+      const b = $('#api_button_openai'); if (b) b.click()
+      apData().cur = { c: c.id, m: m.id }; save()
+    } catch (e) {
+      toast('切换失败：' + why(e), 'error')
+    } finally {
+      apSwitching = false
+      later()
+    }
   }
 
   // ---------- 20.3 API 列表：搜索、拖动排序、标签筛选和管理、多选删除模型、加号 ----------
@@ -6577,7 +6626,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       if (a) {
         const k = a.dataset.pa
         if (k === 'multi') { pgMulti = !pgMulti; pgSel.clear(); pgBar(); return pgList() }
-        if (k === 'add') return openNativeApi()
+        if (k === 'add') return S().nativeMenu ? openNativeApi() : peOpen('api', null)
         if (k === 'tag') { apTM = !apTM; pgTagbar(); if (apTM) { const i = $('[data-tnew]', pgEl()); if (i) i.focus() } return }
         if (k === 'mdel') {
           if (!pgSel.size) return toast('先勾选要删除的模型', 'info')
@@ -6595,7 +6644,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       const g = t.closest('.grp')
       if (g) {
         const id = g.closest('[data-cfg]').dataset.cfg
-        if (t.closest('[data-ra="edit"]')) return openNativeApi()
+        if (t.closest('[data-ra="edit"]')) return S().nativeMenu ? openNativeApi() : peOpen('api', id)
         if (apNarrow()) return   // 搜索或筛选时全部展开
         apOpen[id] = apOpen[id] ? 0 : 1; g.classList.toggle('op', !!apOpen[id]); return
       }
@@ -6633,7 +6682,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   // 读取模型：用填的地址和密钥连接一次，把读到的模型放进下拉框
   // 编辑的不是现在连着的配置时，读完把这个平台原来在用的密钥换回去，不影响当前的聊天
   async function apFetch(st) {
-    if (st.fetching || bindingSecret) return
+    if (st.fetching || bindingSecret || apSwitching) return
     checkApiScope(st)
     if (st.unbound && !st.secretId && !String(st.key || '').trim()) return chooseSavedSecret(st, true)
     const src = st.src, url = String(st.url || '').trim(), el = peEl()
@@ -6729,31 +6778,40 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     },
     async save(st) {
       const d = apData(), src = st.src, url = String(st.url || '').trim()
-      if (bindingSecret || st.fetching) throw new Error('请等待密钥验证或模型读取完成')
+      if (bindingSecret || st.fetching || apSwitching) throw new Error('请等待密钥验证、模型读取或接口切换完成')
       checkApiScope(st)
       if (src === 'custom' && !url) throw new Error('自定义平台要填写接口地址')
       const name = String(st.name || '').trim() || (url ? apHost(url) : srcName(src))
       const keep = apIsCur(st)
       // 填了新密钥还没读取模型：保存时存进密钥库；编辑的不是现在连着的配置时，再把这个平台原来在用的密钥换回去
+      let fresh = false
       if (String(st.key || '').trim()) {
         const prev = await secId(src)
         st.secretId = await secWrite(src, st.key.trim(), name)
         st.keyScope = apiScope(st)
         st.key = ''
+        fresh = true
         if (!keep && prev && prev !== st.secretId) await secUse(src, prev)
       }
       let c = st.id ? d.list.find(x => x.id === st.id) : null
       const old = c ? c.models : []
+      const oldSec = c ? c.secretId || '' : ''
       const models = [...st.dd.models.sel].map(n => { const o = old.find(m => m.name === n); return { id: o ? o.id : uid(), name: n, tag: n in st.mt ? st.mt[n] : null } })
       if (!c) { c = { id: uid() }; d.list.unshift(c); st.id = c.id; st.isNew = false; apOpen[c.id] = 1 }
       if (c.url !== url || c.src !== src) delete c.proxyName
       Object.assign(c, { name, src, url, unbound: !st.secretId && !!st.unbound, secretId: st.secretId || '', models, ts: Date.now() })
       st.name = name
       save()
+      // 当前正在使用此配置且密钥或关联发生变化时，用新密钥重新连接一次
+      if (keep && (fresh || oldSec !== (st.secretId || ''))) {
+        await secUse(src, st.secretId)
+        await wait(150)
+        const b = $('#api_button_openai'); if (b) b.click()
+      }
       later()
     },
   }
-  OPEN.api = () => openNativeApi()
+  OPEN.api = () => useNativeMenu('api') || pgOpen('api')
 
   // ==================== 21. 格式、主题、背景、扩展共用的页面（#tsk），以及格式页 ====================
   // ---------- 21.1 页面：同一个页面换内容；TK 里登记每一种 ----------
@@ -6833,7 +6891,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       if (!fmtLite(nat)) { const n = $('.tsk-lnote', body); n.hidden = false; n.textContent = '没找到「推理」设置，这里显示全部内容' }
     },
   }
-  OPEN.fmt = () => tkOpen('fmt')
+  OPEN.fmt = () => useNativeMenu('fmt') || tkOpen('fmt')
 
   // ==================== 22. 主题设置页：上面是美化，下面是方案；以及编辑美化页 ====================
   // ---------- 22.1 美化：读取和写入 ----------
@@ -7074,7 +7132,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     },
     leave() { tkRen = null; fntDel = false; return true },
   }
-  OPEN.theme = () => tkOpen('theme')
+  OPEN.theme = () => useNativeMenu('theme') || tkOpen('theme')
 
   // ---------- 22.3 编辑美化：盖在主题设置页上面；点右上角的 × 时，有改动先问是否保存 ----------
   // te = { name, val 自定义 CSS 的草稿, dirty }
@@ -7344,7 +7402,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     },
     input(t, e) { if (t.type === 'search' && e.type === 'input') { bq = t.value; bgPaint() } },
   }
-  OPEN.bg = () => tkOpen('bg')
+  OPEN.bg = () => useNativeMenu('bg') || tkOpen('bg')
 
   // ==================== 24. 扩展页：每个扩展的设置区搬进来，点名字展开；编辑时拖动排序、隐藏、删除 ====================
   // ---------- 24.1 自己安装的扩展：名字和文件夹，删除和更新用 ----------
@@ -7508,7 +7566,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       })
     },
   }
-  OPEN.ext = () => tkOpen('ext')
+  OPEN.ext = () => useNativeMenu('ext') || tkOpen('ext')
 
   // ---------- 24.3 装载和卸下（第 32 章调用）：在酒馆里换了美化时，刷新主题设置页的美化列表 ----------
   function tkMount() {
@@ -8477,6 +8535,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   }
   // 侧边栏的「预设」：只支持聊天补全的预设；现在是文本补全时，先切过去，等酒馆换好预设列表再打开
   OPEN.preset = async () => {
+    if (useNativeMenu('preset')) return
     if (!hasTHp()) return toast('预设接口尚未就绪，请刷新页面后重试', 'warning', { timeOut: 8000 })
     if (mainApi() !== 'openai') { if (!useCC()) return toast('没能切到聊天补全，请在 API 面板里手动切换', 'warning'); await wait(400) }
     ylOpen()
@@ -9003,7 +9062,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     else if (f === 'pout') e.recursion.prevent_outgoing = t.checked
     bpS.dirty = true
   }
-  OPEN.wi = () => { if (!hasTHb()) return toast('世界书接口尚未就绪，请刷新页面后重试', 'warning', { timeOut: 8000 }); bkOpen() }
+  OPEN.wi = () => { if (useNativeMenu('wi')) return; if (!hasTHb()) return toast('世界书接口尚未就绪，请刷新页面后重试', 'warning', { timeOut: 8000 }); bkOpen() }
   function bkOff() { clearInterval(bkWT); clearTimeout(beTokT); clearTimeout(bpT); bs = null; bpS = null }
 
   // ==================== 29. 聊天：长按菜单和多选 ====================
@@ -9703,6 +9762,29 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
   const hmSoon = () => { if (!hmT) hmT = setTimeout(hmEnsure, 0) }
 
   // ---------- 31.4 聊天部分的装载和卸下（第 32 章调用）；监听都记在 fOffs 里，卸下时一起去掉 ----------
+  function removeMergedBottom() {
+    if (pad) padOpen(false)
+    for (const el of [plus, pad]) if (el) el.remove()
+    plus = pad = null
+  }
+  function createMergedBottom() {
+    if (plus && pad) return
+    plus = D.createElement('div'); plus.id = 'tsm-plus'; plus.title = '更多'; plus.innerHTML = '<i class="fa-solid fa-plus"></i>'
+    plus.addEventListener('click', e => { e.stopPropagation(); padOpen(!isOn(pad)) })
+    pad = D.createElement('div'); pad.id = 'tsm-pad'
+    pad.addEventListener('click', padClick)
+    pad.addEventListener('pointerdown', padDown)
+    for (const t of ['pointermove', 'pointerup', 'pointercancel']) pad.addEventListener(t, padHoldStop)
+    pad.addEventListener('touchmove', e => { if (drag && pad.contains(drag.it)) e.preventDefault() }, { passive: false })
+  }
+  function bottomSync() {
+    if (!root) return
+    const native = !!S().nativeMenu
+    root.classList.toggle('ts-native-menu', native)
+    if (native) removeMergedBottom()
+    else createMergedBottom()
+    ensureUi()
+  }
   function chMount() {
     const chat = $('#chat'); if (!chat || !$('#send_form')) return
     menu = D.createElement('div'); menu.id = 'tsm-menu'
@@ -9710,6 +9792,7 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     bar = D.createElement('div'); bar.id = 'tsm-bar'
     bar.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-ma]'); if (b) mAct(b.dataset.ma) })
     D.body.appendChild(menu)
+    bottomSync()
     ensureUi(); barPaint()
     root.classList.add('tsm-on')
     // 长按、右键、多选时点气泡
@@ -9819,7 +9902,8 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
     side = btn = scrim = nav = edgeT = edgeB = navU = navD = null
     $$('#top-settings-holder > .ts-hide').forEach(el => el.classList.remove('ts-hide'))
     $$('#top-settings-holder .ts-closing').forEach(el => el.classList.remove('ts-closing'))
-    root.classList.remove('ts-on', 'ts-open', 'ts-sclose', 'ts-snt', 'ts-ly', 'ts-night', 'ts-day', 'ts-cardbg', 'ts-nobtn', 'ts-nonav', 'ts-navoff', 'ts-morph', 'tsx-img')
+    $$('#top-settings-holder .ts-native-wi').forEach(el => el.classList.remove('ts-native-wi'))
+    root.classList.remove('ts-on', 'ts-open', 'ts-sclose', 'ts-snt', 'ts-ly', 'ts-night', 'ts-day', 'ts-cardbg', 'ts-nobtn', 'ts-nonav', 'ts-navoff', 'ts-morph', 'tsx-img', 'ts-native-menu')
     for (const p of ['--ts-mes-a', '--ts-mes-blur', '--ts-mes-fs', '--ts-mes-mx', '--ts-pop-a', '--ts-pop-blur', '--ts-pop-fs', '--ts-pop-mx', '--ts-cardbg', '--ts-cbz', '--ts-cbp', '--ts-cbf', '--ts-in-h', '--ts-vh', '--tsx-shd', '--tsx-shn']) root.style.removeProperty(p)
   }
 
