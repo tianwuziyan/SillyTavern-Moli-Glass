@@ -2318,7 +2318,6 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
         ${setLine('关闭回顶回底', 'navoff', !!s.navoff)}
         ${setLine('默认打开最近聊天', 'auto', s.autoRecent !== false)}
         ${setLine('美化加载页', 'ldfx', s.ldfx !== false)}
-        ${setLine('切换预设时锁定 API', 'lockApi', !!s.lockApi)}
         ${setLine('切换 API 时锁定预设', 'lockPre', !!s.lockPre)}
         ${setLine('锁定聊天记录配置', 'lockChat', !!s.lockChat)}</div></div>`
     }
@@ -2659,30 +2658,17 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   const lkFree = () => { setTimeout(() => { lkBusy = false }, 900) }
   // 切换预设之前（酒馆发出事件时、点酒馆的预设下拉框时、这个脚本切换预设之前）
   function lkBefore() {
-    if (!lkOn('lockApi') || lkBusy || Date.now() - lkProfAt < 4000) return
-    const n = apNow(); lkApi = n.src ? n : null
+    lkApi = null
   }
   // 把 API 换回 sn：平台、地址、模型；平台或地址变了才重新连接
   async function apKeep(sn) {
-    const n = apNow(); if (!sn || !n.src) return
-    if (n.src === sn.src && n.model === sn.model && n.url === sn.url) return
-    lkBusy = true
-    try {
-      if (n.src !== sn.src) { apSet('#chat_completion_source', sn.src); await wait(300) }
-      if (sn.src === 'custom') apSet('#custom_api_url_text', sn.url || '', 'input')
-      else if ($('#openai_reverse_proxy')) apSet('#openai_reverse_proxy', sn.url || '', 'input')
-      if (sn.model) apSet(apModelSel(sn.src), sn.model, sn.src === 'custom' ? 'input' : 'change')
-      if (n.src !== sn.src || n.url !== sn.url) { await wait(150); const b = $('#api_button_openai'); if (b) b.click() }
-    } catch (e) { console.warn('[侧边栏] 锁定 API 失败', e) }
-    finally { lkFree(); later() }
+    lkApi = null
   }
   // 预设换好以后
   function lkAfter() {
     prePrev = preNow; preNow = pLoaded(); preAt = Date.now()
     lcSoon()
-    const sn = lkApi; lkApi = null
-    if (!sn || lkBusy || lkPre || !lkOn('lockApi')) return
-    setTimeout(() => apKeep(sn), 80)
+    lkApi = null
   }
   // 点酒馆的连接配置下拉框：记下现在的预设
   function lkApiStart() {
@@ -6270,7 +6256,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   let importingApis = false
   async function importSavedApis() {
     const context = ctx()
-    if (!context?.extensionSettings || importingApis || apSwitching) return
+    if (!context?.extensionSettings || importingApis) return
     importingApis = true
     try {
       const data = apData()
@@ -6278,13 +6264,8 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       const manager = context.extensionSettings.connectionManager || {}
       const profiles = Array.isArray(manager.profiles) ? manager.profiles : []
       const current = apNow()
-      const seen = new Set(data.importedSources || [])
-      const initialSize = seen.size
       const clean = value => typeof value === 'string' && !/^<(None|Empty)>$/i.test(value) ? value.trim() : ''
       const endpoint = value => clean(value).replace(/\/+$/, '')
-      const identity = item => JSON.stringify([item.src, endpoint(item.url), item.model])
-      const activeKey = current.src && current.model ? await secId(current.src) : ''
-      const sameConnection = item => identity(item) === identity(current)
       let proxies = context.proxies || settings.proxies || []
       if (profiles.some(p => clean(p?.proxy)) && !proxies.length) {
         try {
@@ -6293,32 +6274,19 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
         } catch { proxies = [] }
       }
       if (!live || data !== S().api) return
-      function add(item, source) {
-        if (!item.src || (item.src === 'custom' && !item.url)) return
-        if (!AP_SRC.some(([key]) => key === item.src)) return
-        const key = source || 'connection:' + identity(item)
-        if (seen.has(key)) return
-        const secretId = /^[\w-]+$/.test(item.secretId || '') ? item.secretId : ''
-        const duplicate = data.list.find(c => c.src === item.src && endpoint(c.url) === endpoint(item.url)
-          && (!secretId || c.secretId === secretId) && (!item.model || c.models.some(m => m.name === item.model)))
-        seen.add(key)
-        seen.add('connection:' + identity(item))
-        if (duplicate) return
-        const models = []
-        if (item.model) {
-          const model = { id: uid(), name: item.model, tag: null }
-          if (!data.tags.some(tag => tagHit(tag, item.model))) {
-            const tag = /gpt|^o[134](-|$)/i.test(item.model) ? 'OpenAI' : srcName(item.src)
-            if (!data.tags.includes(tag)) data.tags.push(tag)
-            model.tag = tag
-          }
-          models.push(model)
+
+      const next = []
+      const optionProfileId = new Map()
+      const nativeSelect = $('#connection_profiles')
+      if (nativeSelect) {
+        for (const option of nativeSelect.options) {
+          const name = clean(option.textContent)
+          if (name && option.value) optionProfileId.set(name, String(option.value))
         }
-        const id = uid()
-        data.list.push({ id, name: item.name || apHost(item.url) || srcName(item.src),
-          src: item.src, url: item.url, secretId, models, unbound: !!item.unbound, ts: Date.now(), proxyName: item.proxyName || '' })
-        if (sameConnection(item)) apOpen[id] = 1
       }
+      const activeProfileId = clean(manager.selectedProfile)
+      const used = new Set()
+
       for (const p of profiles) {
         if (!p || p.mode === 'tc') continue
         const snapshot = p['custom-connection']
@@ -6332,23 +6300,69 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
         const credential = snapshot?.credential
         if (credential?.endpoint && endpoint(credential.endpoint) !== endpoint(url)) continue
         if (credential?.key && credential.key !== secKey(src)) continue
-        const item = { src, model, url, name: clean(p.name), proxyName: proxy?.name,
-          secretId: clean(credential?.id || p['secret-id'] || p.secretId) }
-        if (!item.secretId && sameConnection(item) && (!manager.selectedProfile || manager.selectedProfile === p.id)) item.secretId = activeKey
-        item.unbound = !item.secretId && !sameConnection(item) && credential?.mode !== 'none'
-        add(item, 'profile:' + (p.id || p.name || identity(item)))
+        const name = clean(p.name) || apHost(url) || srcName(src)
+        const profileId = clean(p.id) || optionProfileId.get(name) || ''
+        used.add(profileId || name)
+        const models = model ? [{ id: uid(), name: model, tag: null }] : []
+        next.push({
+          id: uid(),
+          name,
+          src,
+          url,
+          proxyName: proxy?.name || '',
+          profileId,
+          secretId: clean(credential?.id || p['secret-id'] || p.secretId),
+          unbound: false,
+          models,
+          ts: Date.now(),
+        })
       }
-      if (data.native?.model && !sameConnection(data.native)) add(data.native)
-      if (current.model && !apSelected(data, current)) add({ ...current, secretId: activeKey })
-      if (settings.custom_url && settings.custom_model && current.src !== 'custom') {
-        const stored = { src: 'custom', url: settings.custom_url, model: settings.custom_model }
-        if (!seen.has('connection:' + identity(stored))) {
-          stored.secretId = await secId('custom')
-          if (stored.secretId) add(stored)
+
+      if (nativeSelect) {
+        for (const option of nativeSelect.options) {
+          const name = clean(option.textContent)
+          const profileId = clean(option.value)
+          if (!name || !profileId || used.has(profileId) || used.has(name)) continue
+          used.add(profileId)
+          next.push({
+            id: uid(),
+            name,
+            src: '',
+            url: '',
+            proxyName: '',
+            profileId,
+            secretId: '',
+            unbound: false,
+            models: [],
+            ts: Date.now(),
+          })
         }
       }
-      if (seen.size !== initialSize) {
-        data.importedSources = [...seen]
+
+      if (!next.length && current.src) {
+        const name = apHost(current.url) || srcName(current.src)
+        next.push({
+          id: uid(),
+          name,
+          src: current.src,
+          url: current.url,
+          proxyName: '',
+          profileId: '',
+          secretId: '',
+          unbound: false,
+          models: current.model ? [{ id: uid(), name: current.model, tag: null }] : [],
+          ts: Date.now(),
+        })
+      }
+
+      const nativeSig = list => JSON.stringify((list || []).map(c =>
+        [c.profileId || '', c.name || '', c.src || '', c.url || '',
+          (c.models || []).map(m => m.name)]
+      ))
+      const changed = nativeSig(data.list) !== nativeSig(next)
+      if (changed) {
+        data.list = next
+        data.importedSources = next.map(c => c.profileId || c.name)
         save()
         if (pgK === 'api' && lyOn(pgEl()) && !pgMulti) { pgTagbar(); pgList() }
         later()
@@ -6464,31 +6478,17 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     return id
   }
   // 切换：页面不关，不弹提示；连好后列表里的高亮跟着换（later → pgMark）
-  let apSwitching=false
-  async function apUse(c, m) {
-    if (apSwitching || bindingSecret || peSt?.fetching) return
-
-    apSwitching=true
-    try {
-      if (c.unbound && !c.secretId && !await chooseSavedSecret(c, false)) return
-      if (($('#main_api') || {}).value !== 'openai') { apSet('#main_api', 'openai'); await wait(200) }
-      if (($('#chat_completion_source') || {}).value !== c.src) { apSet('#chat_completion_source', c.src); await wait(300) }
-      if (c.src === 'custom') apSet('#custom_api_url_text', c.url || '', 'input')
-      else if (c.proxyName && [...($('#openai_proxy_preset')?.options || [])].some(o => o.value === c.proxyName)) {
-        apSet('#openai_proxy_preset', c.proxyName)
-      } else if ($('#openai_reverse_proxy')) apSet('#openai_reverse_proxy', c.url || '', 'input')
-      apSet(apModelSel(c.src), m.name, c.src === 'custom' ? 'input' : 'change')
-      await secUse(c.src, c.secretId)
-      await wait(150)
-      const b = $('#api_button_openai'); if (b) b.click()
-      apData().cur = { c: c.id, m: m.id }; save()
-    } catch (e) {
-      toast('切换失败：' + why(e), 'error')
-    } finally {
-      apSwitching = false
-      later()
+  function openNativeApi() {
+    const box = boxes?.api
+    if (box) {
+      clickOf(box).click()
+      return
     }
-
+    const button = $('#sys-settings-button') || $('#API-status-top') || $('#rm_api_block')
+    if (button) clickOf(button).click()
+  }
+  function apUse(c, m) {
+    openNativeApi()
   }
 
   // ---------- 20.3 API 列表：搜索、拖动排序、标签筛选和管理、多选删除模型、加号 ----------
@@ -6577,7 +6577,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       if (a) {
         const k = a.dataset.pa
         if (k === 'multi') { pgMulti = !pgMulti; pgSel.clear(); pgBar(); return pgList() }
-        if (k === 'add') return peOpen('api', null)
+        if (k === 'add') return openNativeApi()
         if (k === 'tag') { apTM = !apTM; pgTagbar(); if (apTM) { const i = $('[data-tnew]', pgEl()); if (i) i.focus() } return }
         if (k === 'mdel') {
           if (!pgSel.size) return toast('先勾选要删除的模型', 'info')
@@ -6595,7 +6595,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       const g = t.closest('.grp')
       if (g) {
         const id = g.closest('[data-cfg]').dataset.cfg
-        if (t.closest('[data-ra="edit"]')) return peOpen('api', id)
+        if (t.closest('[data-ra="edit"]')) return openNativeApi()
         if (apNarrow()) return   // 搜索或筛选时全部展开
         apOpen[id] = apOpen[id] ? 0 : 1; g.classList.toggle('op', !!apOpen[id]); return
       }
@@ -6633,7 +6633,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   // 读取模型：用填的地址和密钥连接一次，把读到的模型放进下拉框
   // 编辑的不是现在连着的配置时，读完把这个平台原来在用的密钥换回去，不影响当前的聊天
   async function apFetch(st) {
-    if (st.fetching || bindingSecret || apSwitching) return
+    if (st.fetching || bindingSecret) return
     checkApiScope(st)
     if (st.unbound && !st.secretId && !String(st.key || '').trim()) return chooseSavedSecret(st, true)
     const src = st.src, url = String(st.url || '').trim(), el = peEl()
@@ -6735,32 +6735,25 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       const name = String(st.name || '').trim() || (url ? apHost(url) : srcName(src))
       const keep = apIsCur(st)
       // 填了新密钥还没读取模型：保存时存进密钥库；编辑的不是现在连着的配置时，再把这个平台原来在用的密钥换回去
-      let fresh = false
       if (String(st.key || '').trim()) {
         const prev = await secId(src)
         st.secretId = await secWrite(src, st.key.trim(), name)
         st.keyScope = apiScope(st)
-        st.key = ''; fresh = true
+        st.key = ''
         if (!keep && prev && prev !== st.secretId) await secUse(src, prev)
       }
       let c = st.id ? d.list.find(x => x.id === st.id) : null
-      const old = c ? c.models : [], oldSec = c ? c.secretId || '' : ''
+      const old = c ? c.models : []
       const models = [...st.dd.models.sel].map(n => { const o = old.find(m => m.name === n); return { id: o ? o.id : uid(), name: n, tag: n in st.mt ? st.mt[n] : null } })
       if (!c) { c = { id: uid() }; d.list.unshift(c); st.id = c.id; st.isNew = false; apOpen[c.id] = 1 }
       if (c.url !== url || c.src !== src) delete c.proxyName
       Object.assign(c, { name, src, url, unbound: !st.secretId && !!st.unbound, secretId: st.secretId || '', models, ts: Date.now() })
       st.name = name
       save()
-      // 现在连着的就是这个配置，而且换了密钥：用新密钥重新连接一次
-      if (keep && (fresh || oldSec !== (st.secretId || ''))) {
-        await secUse(src, st.secretId)
-        await wait(150)
-        const b = $('#api_button_openai'); if (b) b.click()
-      }
       later()
     },
   }
-  OPEN.api = () => pgOpen('api')
+  OPEN.api = () => openNativeApi()
 
   // ==================== 21. 格式、主题、背景、扩展共用的页面（#tsk），以及格式页 ====================
   // ---------- 21.1 页面：同一个页面换内容；TK 里登记每一种 ----------
@@ -9880,7 +9873,14 @@ html.ts-on body #nonQRFormItems>:is(#leftSendForm,#rightSendForm){align-self:aut
       if (t.closest('#Backgrounds, #bg_menu_content')) ldSoon()
     }, true)
     on(D, 'visibilitychange', fxSync)
-    const onEv = () => { if (!live) return; later(); wiSnapSoon(); layoutLater(); ldSoon() }
+    const onEv = () => {
+      if (!live) return
+      later()
+      wiSnapSoon()
+      layoutLater()
+      ldSoon()
+      if (pgK === 'api') importSavedApis().catch(errs)
+    }
     const es0 = c.eventSource, et = c.eventTypes || {}
     if (es0) {
       for (const k of ['APP_READY', 'SETTINGS_LOADED_AFTER', 'SETTINGS_UPDATED', 'CHAT_CHANGED', 'CHARACTER_EDITED', 'CHARACTER_PAGE_LOADED', 'ONLINE_STATUS_CHANGED', 'PRESET_CHANGED', 'OAI_PRESET_CHANGED_AFTER', 'WORLDINFO_SETTINGS_UPDATED', 'CONNECTION_PROFILE_LOADED', 'GROUP_UPDATED', 'MAIN_API_CHANGED', 'CHATCOMPLETION_MODEL_CHANGED', 'CHATCOMPLETION_SOURCE_CHANGED', 'PERSONA_CHANGED', 'MESSAGE_RECEIVED', 'MESSAGE_SENT']) {
