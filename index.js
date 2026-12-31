@@ -688,6 +688,10 @@ html.ts-on:not(.ts-native-menu) body #top-settings-holder :is(#left-nav-panel,#r
 html.ts-on:not(.ts-native-menu) body #top-settings-holder .drawer-content.openDrawer:not(.pinnedOpen){animation:tsDown .3s cubic-bezier(.2,.8,.2,1) both}
 html.ts-on:not(.ts-native-menu) body #top-settings-holder .drawer-content.ts-closing{display:block!important;pointer-events:none!important;animation:tsUp .24s cubic-bezier(.4,0,1,1) both!important}
 
+/* 原生预设条目编辑弹窗：酒馆原版用 3010 的抽屉层级；原生菜单模式下提到插件关闭按钮以上 */
+html.ts-native-menu body #completion_prompt_manager_popup{z-index:4500!important}
+html.ts-native-menu body #completion_prompt_manager_popup :is(#completion_prompt_manager_popup_entry_form_close,#completion_prompt_manager_popup_entry_form_save,#completion_prompt_manager_popup_entry_form_reset){z-index:4501!important}
+
 /* ===== 2.3 聊天区：边距、气泡透明度 / 模糊 / 字号、主题色、上下边缘的毛玻璃 ===== */
 html.ts-on body #chat{position:relative;z-index:1;background-color:transparent!important;padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important;padding-left:var(--ts-mes-mx,12px)!important;padding-right:var(--ts-mes-mx,12px)!important}
 /* 气泡：和输入框一样，在原来的底色上叠一层淡淡的主题色，边框也是淡主题色 */
