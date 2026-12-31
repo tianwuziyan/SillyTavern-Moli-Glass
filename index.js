@@ -359,8 +359,9 @@
     const want = arr(list).map(String)
     const names = Array.isArray(m.world_names) ? m.world_names.slice() : getWorldbookNames()
     const wantSet = new Set(want)
+    let sel = null
     try {
-      const sel = D.querySelector('#world_info')
+      sel = D.querySelector('#world_info')
       if (sel) {
         for (const o of [...sel.options]) if (o.value !== '') o.remove()
         names.forEach((item, i) => { const o = D.createElement('option'); o.value = String(i); o.textContent = item; o.selected = wantSet.has(item); sel.appendChild(o) })
@@ -368,7 +369,11 @@
     } catch (e) {}
     try { m.selected_world_info.length = 0; m.selected_world_info.push(...want) } catch (e) {}
     try { if (m.world_info) m.world_info.globalSelect = m.selected_world_info } catch (e) {}
-    const c = ctx(); if (c && typeof c.saveSettingsDebounced === 'function') c.saveSettingsDebounced()
+    const c = ctx()
+    if (c && typeof c.saveSettingsDebounced === 'function') c.saveSettingsDebounced()
+    if (sel) {
+      try { sel.dispatchEvent(new W.Event('change', { bubbles: true })) } catch (e) {}
+    }
   }
   function toTHEntry(e) {
     const keys = s => (Array.isArray(s) ? s.slice() : [])
@@ -8621,6 +8626,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     try {
       const m = await stMod('world-info.js')
       ;(m.world_info.charLore || []).forEach(x => { if (Array.isArray(x.extraBooks) && x.extraBooks.includes(from)) { x.extraBooks = x.extraBooks.map(n => n === from ? to : n); done.push('附加世界书') } })
+      if (c && typeof c.saveSettingsDebounced === 'function') c.saveSettingsDebounced()
     } catch (e) {}
     const pd = pu().persona_descriptions || {}
     for (const k in pd) if (pd[k] && pd[k].lorebook === from) { pd[k].lorebook = to; done.push('用户人设') }
