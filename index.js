@@ -10960,9 +10960,9 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
 
   // ---------- 7.2 状态 ----------
   let cur = null, srcs = [], srcI = 0, checking = false, trialSrc = null, results = [], drag = null, crop = null, seek = null
-  let sT = 0, sTok = 0, probeTok = 0, rcT = 0, autoT = 0
+  let sT = 0, sTok = 0, probeTok = 0, rcT = 0, autoT = 0, resumeT = 0
   let lrcEl = null, lrc = null, lrcFor = '', lrcI = null, lrcTok = 0
-  let autoAttempted = false, autoPending = false, autoGestureAdded = false
+  let autoAttempted = false, autoPending = false, autoGestureAdded = false, manualPaused = false
   const lrcCache = new Map()
   const localUrls = new Set()
   const mem = { edit: false, sm: 'ne' }                   // sm：搜索框搜网易云（ne）还是搜收藏（fav）
@@ -10973,7 +10973,11 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
   const same = (a, b) => !!a && !!b && a.src === b.src && (a.src === 'url' ? a.url === b.url : String(a.id) === String(b.id))
   const tKey = s => s && s.src === 'ne' ? String(s.id) : ''
   const trialOf = s => { const k = tKey(s); return !!k && md().trial[k] === true }
-  const play = () => { const p = audio.play(); if (p && p.catch) p.catch(() => {}) }
+  const play = () => {
+    const p = audio.play()
+    if (p && p.catch) p.catch(() => {})
+    return p
+  }
   const qv = () => ((side && $('[data-sq]', side) || {}).value || '').trim()
   const lfs = () => Math.min(26, Math.max(10, Math.round(+md().lrcFs || 14)))
   const dur = () => isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0
@@ -11292,6 +11296,7 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
   function onErr() { if (!cur || !audio.getAttribute('src')) return; srcI++; loadSrc() }
   function playSong(s) {
     if (!s) return
+    manualPaused = false
     cur = s
     const d = md(); d.last = s; save()
     srcs = sources(s); srcI = 0; trialSrc = null
@@ -11300,7 +11305,7 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
   }
   function toggle() {
     if (!cur) { const d = md(), s = d.last || d.fav[0]; if (s) playSong(s); else toast('先搜一首歌，或从收藏里选'); return }
-    if (audio.paused) play(); else audio.pause()
+    if (audio.paused) { manualPaused = false; play() } else { manualPaused = true; audio.pause() }
   }
   function step(dir) {
     const f = md().fav
@@ -11326,6 +11331,27 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     clearAutoPending()
     if (md().autoPlay && cur && audio.paused) play()
   }
+  function requestForegroundResume() {
+    if (!md().autoPlay || !cur || manualPaused || D.hidden) return
+    clearTimeout(resumeT)
+    resumeT = setTimeout(() => {
+      if (D.hidden || !md().autoPlay || !cur || manualPaused || !audio.paused) return
+      const p = play()
+      if (p && p.catch) p.catch(() => {
+        autoPending = true
+        if (!autoGestureAdded) {
+          autoGestureAdded = true
+          D.addEventListener('pointerdown', onAutoGesture, { once: true, passive: true })
+        }
+      })
+    }, 180)
+  }
+  function onVisibilityResume() {
+    if (D.hidden) return
+    requestForegroundResume()
+  }
+  function onFocusResume() { requestForegroundResume() }
+  function onPageShowResume() { requestForegroundResume() }
   function tryAutoPlay() {
     if (autoAttempted) return
     autoAttempted = true
@@ -11352,8 +11378,8 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
       const ms = W.navigator.mediaSession; if (!ms || !cur) return
       const art = md().cover || cur.cover
       ms.metadata = new W.MediaMetadata({ title: cur.title, artist: cur.artist || '', artwork: art ? [{ src: art, sizes: '512x512' }] : [] })
-      ms.setActionHandler('play', () => play())
-      ms.setActionHandler('pause', () => audio.pause())
+      ms.setActionHandler('play', () => { manualPaused = false; play() })
+      ms.setActionHandler('pause', () => { manualPaused = true; audio.pause() })
       ms.setActionHandler('previoustrack', () => step(-1))
       ms.setActionHandler('nexttrack', () => step(1))
     } catch (e) {}
@@ -11626,13 +11652,19 @@ html.ts-night #tsl-bond{--tsl-pp:#E2E2E2;--tsl-pi:#222222;--tsl-pm:#6E6E6E;--tsl
     side.addEventListener('pointercancel', onUp)
     side.addEventListener('wheel', onWheel, { passive: false })
     AU.forEach(([k, f]) => audio.addEventListener(k, f))
+    D.addEventListener('visibilitychange', onVisibilityResume)
+    W.addEventListener('focus', onFocusResume)
+    W.addEventListener('pageshow', onPageShowResume)
     autoAttempted = false
     clearTimeout(autoT)
     autoT = setTimeout(tryAutoPlay, 800)
   }
   function musicDestroy() {
-    clearTimeout(sT); clearTimeout(rcT); clearTimeout(autoT); probeTok++; sTok++; lrcTok++
+    clearTimeout(sT); clearTimeout(rcT); clearTimeout(autoT); clearTimeout(resumeT); probeTok++; sTok++; lrcTok++
     clearAutoPending()
+    D.removeEventListener('visibilitychange', onVisibilityResume)
+    W.removeEventListener('focus', onFocusResume)
+    W.removeEventListener('pageshow', onPageShowResume)
     AU.forEach(([k, f]) => audio.removeEventListener(k, f))
     try { audio.pause(); audio.removeAttribute('src'); audio.load() } catch (e) {}
     for (const u of localUrls) { try { URL.revokeObjectURL(u) } catch (e) {} }
