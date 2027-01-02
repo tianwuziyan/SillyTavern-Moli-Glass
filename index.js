@@ -676,6 +676,27 @@ html.ts-on #top-settings-holder{height:0!important;min-height:0!important;paddin
 html.ts-on #top-settings-holder>*>.drawer-toggle{display:none!important}
 html.ts-on #top-settings-holder>.ts-hide{position:absolute!important;width:0!important;height:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
 html.ts-on #sheld{top:0!important;height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important}
+
+/* 原生菜单模式：手机端顶层壳层交回酒馆原版动态单位，不改桌面端 */
+@media (hover:none), (pointer:coarse) {
+  html.ts-native-menu.ts-on #top-settings-holder{
+    position:fixed!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    width:100dvw!important;
+    max-width:100dvw!important;
+    overflow:visible!important
+  }
+  html.ts-native-menu.ts-on #sheld{
+    top:var(--topBarBlockSize,0px)!important;
+    width:100dvw!important;
+    max-width:100dvw!important;
+    height:calc(100dvh - var(--topBarBlockSize,0px))!important;
+    max-height:calc(100dvh - var(--topBarBlockSize,0px))!important;
+    min-height:0!important
+  }
+}
 html.ts-on:not(.ts-native-menu) body #top-settings-holder .drawer-content{z-index:4050!important;top:0!important;bottom:auto!important;margin:0!important;height:auto!important;max-height:calc(100dvh - 20px)!important;
   padding:calc(env(safe-area-inset-top,0px) + 48px) var(--ts-mx) 0!important;background:rgba(var(--ts-bg-rgb),var(--ts-pa))!important;opacity:1!important;
   backdrop-filter:blur(var(--ts-pop-blur,0px))!important;-webkit-backdrop-filter:blur(var(--ts-pop-blur,0px))!important;
